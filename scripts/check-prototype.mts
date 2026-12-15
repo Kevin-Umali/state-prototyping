@@ -7,8 +7,9 @@ import { inspectPreview } from './lib/preview-contract.mjs'
 import { parseRegistry } from './lib/registry.mjs'
 import { checkLocks } from './lib/locks.mjs'
 import { checkSpec } from './lib/check-spec.mjs'
-import { errorMessage, loadModuleIfPresent, readProjectRoot } from './lib/prototype-files.mjs'
-import type { NotesModule, PrototypeSpec, StateRegistry } from './lib/prototype-files.mjs'
+import { parseNotes } from './lib/validation-inputs.mjs'
+import { errorMessage, loadModuleIfPresent } from './lib/prototype-files.mjs'
+import type { StateRegistry } from './lib/prototype-files.mjs'
 
 const RECOMMENDED_STATE_FIELDS = ['owner', 'boundary', 'limits', 'fixture'] // shown in the fixture details and read by the frame
 const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/ // ids go in the URL, so keep them lowercase and hyphenated
@@ -65,7 +66,7 @@ export const runCommand = async (argumentsInput: string[]): Promise<void> => {
     process.exit(EXIT_PROBLEMS)
   }
   const { areas, states, entry } = registry
-  const { notes = {}, reasons = [] } = await loadModule<NotesModule>('notes.js')
+  const { notes, reasons } = parseNotes(await loadModule('notes.js'), errors)
   const warnings: string[] = []
   const areaIds = areas.map((area) => area.id)
   const stateIds = states.map((state) => state.id)
@@ -94,14 +95,6 @@ export const runCommand = async (argumentsInput: string[]): Promise<void> => {
   findUnknown(Object.keys(notes.states ?? {}), stateIds).forEach((id) =>
     errors.push(`notes.js: notes.states has unknown state "${id}". States: ${listIds(stateIds)}.`),
   )
-  reasons.forEach((reason, index) => {
-    if (!reason.selector || typeof reason.selector !== 'string')
-      errors.push(`notes.js: reasons[${index}] needs a selector string.`)
-    if (!reason.why || typeof reason.why !== 'string')
-      errors.push(`notes.js: reasons[${index}] needs a non-empty "why".`)
-    if (reason.props && !Array.isArray(reason.props))
-      errors.push(`notes.js: reasons[${index}].props must be an array of property names.`)
-  })
 
   const preview = inspectPreview(directory, areas, states, entry)
   errors.push(...preview.errors)
@@ -116,7 +109,7 @@ export const runCommand = async (argumentsInput: string[]): Promise<void> => {
     warnings.push(
       `notes.js: no notes.states entry for ${statesWithoutNotes.length} state(s): ${listIds(statesWithoutNotes)}.`,
     )
-  const spec = await loadModuleIfPresent<PrototypeSpec>(directory, 'spec.js').catch((error: unknown) => {
+  const spec = await loadModuleIfPresent(directory, 'spec.js').catch((error: unknown) => {
     errors.push(`spec.js: could not load: ${errorMessage(error)}`)
     return undefined
   })
@@ -127,7 +120,6 @@ export const runCommand = async (argumentsInput: string[]): Promise<void> => {
     areaIds,
     stateIds,
     prototypeDirectory: directory,
-    projectRoot: readProjectRoot(directory, spec),
     errors,
     warnings,
   })
