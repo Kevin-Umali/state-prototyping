@@ -317,6 +317,11 @@ export const runCommand = async (argumentsInput: string[]): Promise<void> => {
         created,
         skipped,
         next: [
+          ...(stack === 'react' && !existsSync(join(targetDirectory, 'vite.config.mjs'))
+            ? [
+                'This starter needs Vite to serve frame.tsx. For other stacks, point frame.html at a browser-ready module before running the viewer.',
+              ]
+            : []),
           statesSource
             ? "Fill each state's fixture in states.js."
             : 'Replace the example in states.js with the real inventory (or rerun with --states).',

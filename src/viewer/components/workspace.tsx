@@ -56,9 +56,8 @@ export const Workspace = (props: WorkspaceProps) => (
       }}
       className={props.dialog === 'run' ? 'flow-player' : props.dialog === 'preview' ? 'studio' : ''}
     >
-      {props.dialog === 'run' ? (
-        <FlowPlayer />
-      ) : props.dialog === 'notes' ? (
+      <FlowPlayer />
+      {props.dialog === 'notes' ? (
         <>
           <div className="line">
             <strong>Review notes</strong>

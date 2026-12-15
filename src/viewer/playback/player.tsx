@@ -138,6 +138,8 @@ const Actions = ({ choices, follow, hold, result }: PlayerProps) => (
 export const Player = (props: PlayerProps) => (
   <div
     className="run-shell"
+    hidden={!props.visible}
+    data-agent-hidden={!props.visible || undefined}
     data-full={props.full}
     onKeyDown={(event) => {
       if (props.full && event.key === 'Escape') {

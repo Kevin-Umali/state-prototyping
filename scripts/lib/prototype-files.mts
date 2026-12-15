@@ -28,6 +28,7 @@ export interface PrototypeState {
 }
 
 export interface StateRegistry {
+  entry?: string
   areas?: PrototypeArea[]
   states?: PrototypeState[]
 }

@@ -19,7 +19,7 @@ export function useDialog({ active, dialog, view, width, split, panel }: Preview
         modal.current?.showModal()
       } else
         modal.current
-          .querySelector<HTMLButtonElement>('button:not(:disabled)')
+          .querySelector<HTMLButtonElement>('button:not(:disabled):not([hidden] *)')
           ?.focus({ preventScroll: true })
     } else if (modal.current?.open) {
       modal.current.close()
