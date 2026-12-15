@@ -1,0 +1,6 @@
+node_modules/
+.mock/
+.state-prototype/
+dist/
+*.tgz
+.DS_Store

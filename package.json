@@ -1,0 +1,55 @@
+{
+  "name": "@kevin-umali/state-prototyping",
+  "version": "0.2.0",
+  "repository": "github:Kevin-Umali/state-prototyping",
+  "description": "Local journey canvas, live UI review and prototype verification for coding agents",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "bin": {
+    "state-prototyping": "cli.mjs"
+  },
+  "files": [
+    "cli.mjs",
+    "assets",
+    "dist"
+  ],
+  "scripts": {
+    "dev": "bun run build && node cli.mjs dev",
+    "build": "tsc -p tsconfig.build.json && node tooling/build.mjs",
+    "prepack": "tsc -p tsconfig.build.json && node tooling/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings src scripts tooling tests cli.mjs",
+    "lint:fix": "bun run lint --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "bun run build && node --test tests/*.test.mjs",
+    "test:browser": "bun run build && node --test tests/*.browser.mjs",
+    "check": "bun run lint && bun run format:check && bun run typecheck && bun run test"
+  },
+  "dependencies": {
+    "commander": "^14.0.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@phosphor-icons/react": "^2.1.10",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@ui-sdk/core": "^0.1.0-beta.25",
+    "@ui-sdk/react": "^0.1.0-beta.25",
+    "@xyflow/react": "^12.12.1",
+    "axe-core": "^4.14.1",
+    "esbuild": "^0.28.2",
+    "oxlint": "^1.98.0",
+    "playwright-core": "^1.66.0",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^6.0.3",
+    "zustand": "^5.1.0"
+  },
+  "packageManager": "bun@1.4.4"
+}

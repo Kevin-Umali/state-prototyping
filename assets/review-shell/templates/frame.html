@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Preview</title>
+</head>
+<body>
+  <main id="root"><h1></h1><pre></pre><div id="actions"></div></main>
+  <script type="module">
+    // Loaded by the shell with ?state, ?theme (light or dark) and ?reset.
+    // To switch state from inside: parent.postMessage({ type: 'prototype:select-state', id }, location.origin).
+    import { states } from '../states.js';
+
+    const params = new URLSearchParams(location.search);
+    document.documentElement.dataset.theme = params.get('theme') === 'dark' ? 'dark' : 'light';
+
+    const selectState = (id) => parent.postMessage({ type: 'prototype:select-state', id }, location.origin);
+    const render = (id) => {
+      const state = states.find((candidate) => candidate.id === id) ?? states[0];
+      // Update the mounted view from state.fixture. Keep inputs and scroll containers mounted.
+      document.querySelector('h1').textContent = state.label;
+      document.querySelector('pre').textContent = JSON.stringify(state.fixture, null, 2);
+      const controls = document.getElementById('actions');
+      controls.replaceChildren();
+      for (const { action, to, afterMs } of state.transitions ?? []) {
+        if (afterMs !== undefined) continue;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = action;
+        button.onclick = () => selectState(to);
+        controls.append(button);
+      }
+    };
+    document.documentElement.dataset.liveStates = 'true';
+    window.addEventListener('prototype:render-state', (event) => render(event.detail));
+    render(params.get('state'));
+  </script>
+</body>
+</html>
