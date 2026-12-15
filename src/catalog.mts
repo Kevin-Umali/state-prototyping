@@ -17,9 +17,10 @@ const registrySchema = z.object({
     }),
   ),
 })
-import { existsSync, readdirSync, readFileSync, lstatSync } from 'node:fs'
+import { existsSync, readdirSync, lstatSync } from 'node:fs'
 import { join } from 'node:path'
 import { loadModuleIfPresent } from '../scripts/lib/prototype-files.mjs'
+import { inspectPreview } from '../scripts/lib/preview-contract.mjs'
 import { validateTransitions } from '../scripts/lib/transitions.mjs'
 import { readFeedback } from './feedback.mjs'
 import { readLocks, checkLocks } from '../scripts/lib/locks.mjs'
@@ -49,29 +50,26 @@ export const discover = async (project: string): Promise<CatalogItem[]> => {
       const item = { key, folder: parts.length === 2 ? parts[0] : '', title: titleFor(parts.at(-1)!) }
       const directory = dirFor(project, key)
       try {
-        for (const name of ['states.js', 'notes.js', 'core/constants.js'])
+        for (const name of ['states.js', 'notes.js'])
           if (!existsSync(join(directory, name))) throw new Error('Missing ' + name)
         const registry = registrySchema.parse(await loadModuleIfPresent(directory, 'states.js'))
-        const flags = readFileSync(join(directory, 'core/constants.js'), 'utf8')
-        const beforeOnly = /BEFORE_ONLY\s*=\s*true/.test(flags)
-        const comparison = !beforeOnly && !/COMPARISON_ENABLED\s*=\s*false/.test(flags)
-        for (const side of comparison ? ['before', 'after'] : [beforeOnly ? 'before' : 'after'])
-          if (!existsSync(join(directory, side, 'frame.html')))
-            throw new Error('Missing ' + side + '/frame.html')
         const { areas, states } = registry
-        if (new Set(areas.map((area) => area.id)).size !== areas.length)
-          throw new Error('Use unique area IDs.')
+        const { beforeOnly, comparison, tracking, errors } = inspectPreview(
+          directory,
+          areas,
+          states,
+          registry.entry,
+        )
         const known = new Set(states.map((state) => state.id))
         if (!states.length || known.size !== states.length)
           throw new Error('State IDs must be unique and the registry cannot be empty.')
-        const errors = validateTransitions(states)
+        errors.unshift(...validateTransitions(states))
         if (errors.length) throw new Error(errors.join(' '))
         for (const state of states) {
           if (!state.id || !state.label || !areas.some((area) => area.id === state.area))
             throw new Error('Check the state and area for ' + state.id)
         }
         const entry = registry.entry ?? states[0].id
-        if (!known.has(entry)) throw new Error('Unknown entry state ' + entry)
         return {
           ...item,
           title: registry.title || item.title,
@@ -80,7 +78,7 @@ export const discover = async (project: string): Promise<CatalogItem[]> => {
           entry,
           base: '',
           comparison,
-          tracking: comparison && !/CHANGE_TRACKING_ENABLED\s*=\s*false/.test(flags),
+          tracking,
           beforeOnly,
           feedback: readFeedback(directory),
           lockedAreas: readLocks(directory),

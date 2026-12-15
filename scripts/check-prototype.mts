@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 import { runIfMain } from './lib/entrypoint.mjs'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { inspectPreview } from './lib/preview-contract.mjs'
 import { validateTransitions } from './lib/transitions.mjs'
 import { checkLocks } from './lib/locks.mjs'
 import { checkSpec } from './lib/check-spec.mjs'
@@ -42,7 +43,7 @@ export const runCommand = async (argumentsInput: string[]): Promise<void> => {
   const findUnknown = (keys: string[], knownIds: string[]): string[] =>
     keys.filter((key) => !knownIds.includes(key))
 
-  const { areas = [], states = [] } = await loadModule<StateRegistry>('states.js')
+  const { areas = [], states = [], entry } = await loadModule<StateRegistry>('states.js')
   const { notes = {}, reasons = [] } = await loadModule<NotesModule>('notes.js')
   const errors = validateTransitions(states).map((error) => `states.js: ${error}`)
   errors.push(...checkLocks(directory))
@@ -92,11 +93,8 @@ export const runCommand = async (argumentsInput: string[]): Promise<void> => {
       errors.push(`notes.js: reasons[${index}].props must be an array of property names.`)
   })
 
-  const constantsPath = join(directory, 'core', 'constants.js')
-  const constantsSource = existsSync(constantsPath) ? readFileSync(constantsPath, 'utf8') : ''
-  const isBeforeOnly = /BEFORE_ONLY\s*=\s*true/.test(constantsSource)
-  const isSinglePreview = /COMPARISON_ENABLED\s*=\s*false/.test(constantsSource)
-  const isTrackingOff = /CHANGE_TRACKING_ENABLED\s*=\s*false/.test(constantsSource)
+  const preview = inspectPreview(directory, areas, states, entry)
+  errors.push(...preview.errors)
 
   // Only nag once the author has started writing notes; a fresh prototype has none.
   const hasNotes =
@@ -104,14 +102,10 @@ export const runCommand = async (argumentsInput: string[]): Promise<void> => {
     [notes.areas, notes.states].some((map) => Object.keys(map ?? {}).length) ||
     reasons.length > 0
   const statesWithoutNotes = stateIds.filter((id) => !(notes.states ?? {})[id]?.length)
-  if (!isSinglePreview && !isTrackingOff && hasNotes && statesWithoutNotes.length)
+  if (preview.tracking && hasNotes && statesWithoutNotes.length)
     warnings.push(
       `notes.js: no notes.states entry for ${statesWithoutNotes.length} state(s): ${listIds(statesWithoutNotes)}.`,
     )
-  ;(isBeforeOnly ? ['before'] : isSinglePreview ? ['after'] : ['before', 'after'])
-    .filter((side) => !existsSync(join(directory, side, 'frame.html')))
-    .forEach((side) => warnings.push(`${side}/frame.html not found.`))
-
   const spec = await loadModuleIfPresent<PrototypeSpec>(directory, 'spec.js').catch((error: unknown) => {
     errors.push(`spec.js: could not load: ${errorMessage(error)}`)
     return undefined

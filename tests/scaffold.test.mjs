@@ -74,7 +74,12 @@ for (const stack of ['vanilla', 'react']) {
       assert.equal(constants.BEFORE_ONLY, mode === 'before')
       assert.equal(constants.CHANGES_ACTIVE, mode === 'both')
       const checked = run('check-prototype.mjs', [target])
-      assert.equal(checked.status, 0, checked.stdout + checked.stderr)
+      if (stack === 'react') {
+        // This fixture intentionally has no Vite dependency. A static server cannot run TSX.
+        assert.match(JSON.parse(result.stdout).next[0], /Vite/)
+        assert.equal(checked.status, 2)
+        assert.match(checked.stdout, /Vite adapter/)
+      } else assert.equal(checked.status, 0, checked.stdout + checked.stderr)
       assert.equal(
         JSON.parse(checked.stdout).warnings.some((warning) => warning.includes('/frame.html not found')),
         false,

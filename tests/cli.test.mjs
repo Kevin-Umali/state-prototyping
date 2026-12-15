@@ -27,6 +27,18 @@ test('the library isolates invalid flows and preserves feedback across CLI sessi
   assert.equal(card.folder, 'billing')
   assert.equal(card.beforeOnly, true)
   assert.match(catalog.find((item) => item.key === 'other').error, /existing state/)
+  writeFileSync(
+    join(other, 'states.js'),
+    "export const entry='absent',areas=[{id:'main',label:'Main'},{id:'main',label:'Other'}],states=[{id:'edit',area:'main',label:'Edit',description:'Form'}]",
+  )
+  rmSync(join(other, 'after/frame.html'))
+  const check = spawnSync(process.execPath, [CLI, 'validate', other], { encoding: 'utf8' })
+  assert.equal(check.status, 2)
+  const invalid = run('list').find((item) => item.key === 'other')
+  for (const problem of [/unique area IDs/, /unknown entry state absent/, /Missing after\/frame.html/]) {
+    assert.match(check.stdout, problem)
+    assert.match(invalid.error, problem)
+  }
   const draft = { ...card.feedback, notes: { [card.entry]: 'Check the label' }, reviewed: [card.entry] }
   saveFeedback(flow, draft, card.states)
   assert.throws(() => saveFeedback(flow, card.feedback, card.states), /another tab/)
