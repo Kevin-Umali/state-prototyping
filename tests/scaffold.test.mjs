@@ -103,6 +103,7 @@ test('invalid transition labels and targets fail before initialization and in ch
     JSON.stringify([
       {
         ...INVENTORY[0],
+        owner: 42,
         transitions: [
           { action: ' ', to: 'missing', afterMs: -1 },
           { action: 'Repeat', to: 'ready', afterMs: 200 },
@@ -120,6 +121,7 @@ test('invalid transition labels and targets fail before initialization and in ch
     project,
   ])
   assert.equal(invalid.status, 2)
+  assert.match(invalid.stderr, /owner/)
   assert.match(invalid.stderr, /afterMs/)
   assert.match(invalid.stderr, /only one timed outcome/)
   assert.match(invalid.stderr, /action/)
