@@ -152,6 +152,8 @@ export const runCommand = async (argumentsInput: string[]): Promise<void> => {
           return typeof value !== 'string' || !value.trim()
         })
         .forEach((field) => problems.push(`${name} needs a non-empty string "${field}".`))
+      if (entry?.owner !== undefined && (typeof entry.owner !== 'string' || !entry.owner.trim()))
+        problems.push(`${name} owner must be a non-empty string.`)
       if (typeof entry?.id === 'string' && !ID_PATTERN.test(entry.id))
         problems.push(`${name} id must be lowercase and hyphenated.`)
       if (seen.has(entry?.id)) problems.push(`${name} duplicate id.`)

@@ -15,7 +15,7 @@ export const validateTransitions = (states: readonly unknown[]): string[] => {
       errors.push(`${name}.transitions must be an array.`)
       return
     }
-    const transitions: unknown[] = record.transitions
+    const transitions: unknown[] = Array.from(record.transitions)
     if (transitions.filter((item) => asRecord(item)?.afterMs !== undefined).length > 1)
       errors.push(`${name}.transitions can have only one timed outcome.`)
     transitions.forEach((value, index) => {

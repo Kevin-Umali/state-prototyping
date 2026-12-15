@@ -4,13 +4,12 @@ import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { inspectPreview } from './lib/preview-contract.mjs'
-import { validateTransitions } from './lib/transitions.mjs'
+import { parseRegistry } from './lib/registry.mjs'
 import { checkLocks } from './lib/locks.mjs'
 import { checkSpec } from './lib/check-spec.mjs'
 import { errorMessage, loadModuleIfPresent, readProjectRoot } from './lib/prototype-files.mjs'
 import type { NotesModule, PrototypeSpec, StateRegistry } from './lib/prototype-files.mjs'
 
-const REQUIRED_STATE_FIELDS = ['id', 'area', 'label', 'description']
 const RECOMMENDED_STATE_FIELDS = ['owner', 'boundary', 'limits', 'fixture'] // shown in the fixture details and read by the frame
 const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/ // ids go in the URL, so keep them lowercase and hyphenated
 const EXIT_PROBLEMS = 2
@@ -43,30 +42,41 @@ export const runCommand = async (argumentsInput: string[]): Promise<void> => {
   const findUnknown = (keys: string[], knownIds: string[]): string[] =>
     keys.filter((key) => !knownIds.includes(key))
 
-  const { areas = [], states = [], entry } = await loadModule<StateRegistry>('states.js')
-  const { notes = {}, reasons = [] } = await loadModule<NotesModule>('notes.js')
-  const errors = validateTransitions(states).map((error) => `states.js: ${error}`)
+  const raw = await loadModule<StateRegistry>('states.js')
+  const { registry, errors } = parseRegistry(raw)
   errors.push(...checkLocks(directory))
+  if (!registry) {
+    console.log(
+      JSON.stringify(
+        {
+          ok: false,
+          counts: {
+            areas: Array.isArray(raw.areas) ? raw.areas.length : 0,
+            states: Array.isArray(raw.states) ? raw.states.length : 0,
+          },
+          staleMirrors: [],
+          errors,
+          warnings: [],
+        },
+        null,
+        2,
+      ),
+    )
+    process.exit(EXIT_PROBLEMS)
+  }
+  const { areas, states, entry } = registry
+  const { notes = {}, reasons = [] } = await loadModule<NotesModule>('notes.js')
   const warnings: string[] = []
   const areaIds = areas.map((area) => area.id)
   const stateIds = states.map((state) => state.id)
 
-  if (!states.length) errors.push('states.js: no states found. Export a non-empty `states` array.')
-  if (!areas.length) errors.push('states.js: no areas found. Export a non-empty `areas` array.')
-  stateIds
-    .filter((id, index) => stateIds.indexOf(id) !== index)
-    .forEach((id) => errors.push(`states.js: duplicate state id "${id}".`))
-  states.forEach((state) => {
-    REQUIRED_STATE_FIELDS.filter((field) => !state[field]).forEach((field) =>
-      errors.push(`states.js: state "${state.id ?? '(no id)'}" is missing "${field}".`),
-    )
+  // Check authoring metadata on the original objects, before the viewer projection.
+  raw.states?.forEach((state) => {
+    if (state.description === undefined)
+      errors.push(`states.js: state "${state.id}" is missing "description".`)
     RECOMMENDED_STATE_FIELDS.filter((field) => state[field] === undefined).forEach((field) =>
       warnings.push(`states.js: state "${state.id}" has no "${field}".`),
     )
-    if (state.area && !areaIds.includes(state.area))
-      errors.push(
-        `states.js: state "${state.id}" uses unknown area "${state.area}". Areas: ${listIds(areaIds)}.`,
-      )
   })
 
   ;[...areaIds, ...stateIds]

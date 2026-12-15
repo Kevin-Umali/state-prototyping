@@ -1,27 +1,9 @@
-import { z } from 'zod'
 import type { CatalogItem } from './types.js'
-const field = z.string().trim().min(1)
-const registrySchema = z.object({
-  title: field.optional(),
-  entry: field.optional(),
-  areas: z.array(z.object({ id: field, label: field })),
-  states: z.array(
-    z.object({
-      id: field,
-      area: field,
-      label: field,
-      description: z.string().optional(),
-      owner: z.string().optional(),
-      kind: field.optional(),
-      transitions: z.array(z.object({ action: field, to: field, afterMs: z.number().optional() })).optional(),
-    }),
-  ),
-})
 import { existsSync, readdirSync, lstatSync } from 'node:fs'
 import { join } from 'node:path'
 import { loadModuleIfPresent } from '../scripts/lib/prototype-files.mjs'
 import { inspectPreview } from '../scripts/lib/preview-contract.mjs'
-import { validateTransitions } from '../scripts/lib/transitions.mjs'
+import { parseRegistry } from '../scripts/lib/registry.mjs'
 import { readFeedback } from './feedback.mjs'
 import { readLocks, checkLocks } from '../scripts/lib/locks.mjs'
 
@@ -52,7 +34,9 @@ export const discover = async (project: string): Promise<CatalogItem[]> => {
       try {
         for (const name of ['states.js', 'notes.js'])
           if (!existsSync(join(directory, name))) throw new Error('Missing ' + name)
-        const registry = registrySchema.parse(await loadModuleIfPresent(directory, 'states.js'))
+        const parsed = parseRegistry(await loadModuleIfPresent(directory, 'states.js'))
+        if (!parsed.registry) throw new Error(parsed.errors.join(' '))
+        const registry = parsed.registry
         const { areas, states } = registry
         const { beforeOnly, comparison, tracking, errors } = inspectPreview(
           directory,
@@ -60,15 +44,7 @@ export const discover = async (project: string): Promise<CatalogItem[]> => {
           states,
           registry.entry,
         )
-        const known = new Set(states.map((state) => state.id))
-        if (!states.length || known.size !== states.length)
-          throw new Error('State IDs must be unique and the registry cannot be empty.')
-        errors.unshift(...validateTransitions(states))
         if (errors.length) throw new Error(errors.join(' '))
-        for (const state of states) {
-          if (!state.id || !state.label || !areas.some((area) => area.id === state.area))
-            throw new Error('Check the state and area for ' + state.id)
-        }
         const entry = registry.entry ?? states[0].id
         return {
           ...item,
