@@ -1,0 +1,116 @@
+.library {
+  height: 100dvh;
+  overflow: auto;
+}
+.library header {
+  border-bottom: 1px solid var(--line);
+}
+.shelf {
+  margin: clamp(24px, 7vh, 84px) auto;
+  padding: 0 20px 40px;
+  max-width: 760px;
+}
+.trail,
+.trail a,
+.entry,
+.back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.trail {
+  flex-wrap: wrap;
+  justify-content: center;
+  color: var(--secondary);
+}
+.trail b {
+  color: var(--ink);
+}
+.trail a,
+.entry,
+.back {
+  color: inherit;
+  text-decoration: none;
+}
+.trail a,
+.back {
+  min-height: 32px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .trail a:hover,
+  .back:hover {
+    color: var(--selected);
+    text-decoration: underline;
+  }
+}
+.shelf h1 {
+  font-size: 26px;
+  font-weight: 550;
+  letter-spacing: -0.03em;
+}
+.shelf h2 {
+  font-size: 13px;
+  color: var(--secondary);
+  font-weight: 500;
+  margin: 32px 0 8px;
+}
+.shelf .search {
+  margin: 0;
+}
+.entry {
+  min-height: 60px;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 8px;
+  font-size: 15px;
+}
+.entry svg:first-child {
+  color: var(--selected);
+}
+.entry span {
+  margin-inline-start: auto;
+  color: var(--secondary);
+  font-size: 12px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .entry:hover {
+    background: var(--inset);
+  }
+}
+.reviewed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.reviewed input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--action);
+}
+@media (max-width: 760px) {
+  #root > header:has(.trail) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 4px;
+    padding: 4px 8px;
+  }
+  #root > header .trail {
+    gap: 0 4px;
+  }
+  #root > header .trail b {
+    width: 100%;
+    text-align: center;
+  }
+  #root > header .trail svg:last-of-type:not(a svg) {
+    display: none;
+  }
+  .trail a {
+    min-height: 28px;
+  }
+  .entry span {
+    text-align: end;
+  }
+}

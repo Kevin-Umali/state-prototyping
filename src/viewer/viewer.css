@@ -1,0 +1,345 @@
+@import '@ui-sdk/core/layer.css';
+@import './base.css';
+
+header {
+  min-height: 64px;
+  padding: 8px 20px;
+  justify-content: space-between;
+}
+.brand {
+  font-size: 1rem;
+  font-weight: 550;
+  letter-spacing: -0.03em;
+}
+header > .line:first-child button {
+  margin-inline-start: 8px;
+}
+small {
+  background: var(--inset);
+  color: var(--secondary);
+  font-size: 0.6875rem;
+  padding: 2px 6px;
+  border-radius: 6px;
+  line-height: 16px;
+}
+.workspace {
+  display: flex;
+  min-width: 0;
+  position: relative;
+  gap: 12px;
+  margin: 0 12px 12px;
+}
+aside,
+main,
+.screen,
+.tools,
+dialog {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 14px;
+}
+aside,
+main {
+  position: relative;
+  overflow: hidden;
+}
+main {
+  flex: 1;
+  min-width: 0;
+  background: var(--canvas);
+  container-type: inline-size;
+}
+aside {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+aside > * {
+  flex: none;
+}
+aside > .line {
+  padding: 12px 16px;
+  min-height: 60px;
+}
+aside > .line > :last-child,
+.screen small,
+dialog > .line button {
+  margin-inline-start: auto;
+}
+.list {
+  width: 224px;
+}
+.search {
+  background: var(--inset);
+  border-radius: 8px;
+}
+.search {
+  margin-inline: 16px;
+  color: var(--secondary);
+  padding: 8px 12px;
+}
+input {
+  background: none;
+  border: 0;
+  min-width: 0;
+  width: 100%;
+  color: var(--ink);
+  padding: 0;
+}
+input:focus-visible {
+  outline: none;
+}
+::placeholder {
+  color: var(--secondary);
+  opacity: 1;
+}
+.list section {
+  display: grid;
+  gap: 4px;
+  margin: 24px 8px 0;
+}
+p,
+footer,
+.context {
+  margin: 0;
+  color: var(--secondary);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.list p {
+  margin: 0 8px 4px;
+}
+.list > p {
+  margin: 16px;
+}
+.list button {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 8px;
+  text-align: start;
+  gap: 12px;
+}
+.list .icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+.list button[aria-current],
+.blue {
+  color: var(--selected);
+  background: var(--selection);
+}
+.list button[aria-current] {
+  font-weight: 500;
+}
+.green {
+  color: var(--success);
+  background: var(--success-bg);
+}
+.red {
+  color: var(--error);
+  background: var(--error-bg);
+}
+.amber {
+  color: var(--pending);
+  background: var(--pending-bg);
+}
+footer {
+  margin-top: auto;
+  padding: 24px 16px 16px;
+}
+.screen {
+  width: 288px;
+  padding: 8px;
+  box-shadow: 0 1px 3px #16223709;
+  transition: box-shadow 140ms ease;
+}
+.screen.active {
+  border-color: var(--action);
+  box-shadow:
+    0 0 0 3px var(--selection),
+    var(--shadow);
+}
+.screen .line {
+  padding: 4px 8px 12px;
+}
+.screen .react-flow__handle {
+  width: 8px;
+  height: 8px;
+  background: var(--connector);
+  border-color: var(--surface);
+}
+.react-flow__attribution,
+.react-flow__attribution a {
+  background: var(--surface);
+  color: var(--secondary);
+}
+.tools {
+  position: absolute;
+  bottom: 20px;
+  inset-inline: 0;
+  margin: auto;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  padding: 6px;
+  gap: 4px;
+  box-shadow: var(--shadow);
+  z-index: 5;
+}
+.tools button {
+  min-height: 36px;
+  min-width: 36px;
+}
+.tools [title='Focus current state'] {
+  min-width: 52px;
+  font-variant-numeric: tabular-nums;
+}
+.tools .primary {
+  margin-inline-start: 8px;
+  padding-inline: 16px;
+}
+textarea {
+  display: block;
+  resize: vertical;
+  min-height: 96px;
+  margin-top: 8px;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 12px;
+  font-weight: 400;
+}
+dialog {
+  color: inherit;
+  padding: 20px;
+  width: min(400px, 95vw);
+  max-height: 92dvh;
+  box-shadow: var(--shadow);
+}
+dialog::backdrop {
+  background: #10192a52;
+}
+dialog > .line {
+  margin-bottom: 16px;
+}
+dialog > .border,
+dialog label {
+  display: block;
+  margin-top: 16px;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+@media (max-width: 1050px) {
+  .list {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 8;
+    box-shadow: var(--shadow);
+  }
+  .brand {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .logo {
+    display: none;
+  }
+  header {
+    padding: 8px;
+    min-height: 60px;
+    gap: 4px;
+  }
+  header > .line:first-child button {
+    margin: 0;
+  }
+  .workspace {
+    margin: 0 8px 8px;
+  }
+  button,
+  .tools button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .tools {
+    gap: 0;
+    padding: 4px;
+  }
+  .tools .primary {
+    margin-inline-start: 0;
+    padding-inline: 12px;
+  }
+  input,
+  textarea {
+    font-size: 1rem;
+  }
+}
+@container (max-width:360px) {
+  .tools {
+    gap: 0;
+    padding: 4px;
+  }
+  .tools .primary {
+    margin-inline-start: 0;
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .tools [title='Focus current state'] {
+    min-width: 44px;
+    padding-inline: 2px;
+  }
+  .tools button {
+    padding-inline: 4px;
+  }
+}
+.overview .screen {
+  height: 148px;
+  display: grid;
+  align-items: center;
+}
+.overview .screen .line {
+  padding: 8px;
+  gap: 12px;
+}
+.overview .screen strong {
+  font-size: 26px;
+  line-height: 1.15;
+}
+.overview .screen .icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+}
+.overview .icon svg {
+  width: 32px;
+  height: 32px;
+}
+.overview .screen small {
+  display: none;
+}
+.overview {
+  --edge-size: 18px;
+}
+header .border,
+.tools .primary {
+  white-space: nowrap;
+  flex: none;
+}
+@media (max-width: 420px) {
+  header .border span {
+    display: none;
+  }
+  header .border {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+}
+@container (max-width:340px) {
+  .tools .primary span {
+    display: none;
+  }
+}

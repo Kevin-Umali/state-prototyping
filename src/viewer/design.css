@@ -1,0 +1,122 @@
+:root {
+  --action: #5650d8;
+  --selection: #efefff;
+  --selected: #4640bd;
+  --canvas: #f6f7fa;
+  --connector: #7471cc;
+  --dot: #ced1de;
+}
+:root[data-theme='dark'] {
+  --action: #b3aeff;
+  --selected: #ccc9ff;
+  --selection: #333153;
+  --canvas: #16171d;
+  --dot: #3a3a45;
+  --connector: #aca6ff;
+}
+svg {
+  flex-shrink: 0;
+}
+kbd {
+  font: 12px system-ui;
+  color: var(--secondary);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 4px;
+  background: var(--surface);
+}
+.trail a {
+  text-transform: capitalize;
+}
+.trail > svg {
+  width: 12px;
+}
+.list progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--inset);
+  accent-color: var(--action);
+}
+.list progress::-webkit-progress-bar {
+  background: var(--inset);
+}
+.list progress::-webkit-progress-value {
+  background: var(--action);
+}
+.note button {
+  margin: 10px 0 4px;
+}
+.note [role='status'] {
+  min-height: 18px;
+}
+.library .shelf {
+  display: block;
+  overflow: visible;
+  background: none;
+  border: 0;
+}
+.folders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 12px;
+}
+.folders a {
+  color: inherit;
+  display: grid;
+  padding: 16px;
+  gap: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+}
+.folders svg {
+  margin-bottom: 10px;
+  color: var(--selected);
+}
+@media (hover: hover) and (pointer: fine) {
+  .folders a:hover {
+    border-color: var(--action);
+  }
+}
+.library .entry {
+  padding-block: 16px;
+}
+.library .entry small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.library .empty {
+  margin-top: 32px;
+  overflow-wrap: anywhere;
+}
+.library .search {
+  margin-bottom: 20px;
+}
+.workspace .screen.real-screen {
+  box-shadow: var(--shadow);
+}
+.workspace .screen.active {
+  box-shadow:
+    0 0 0 3px var(--selection),
+    var(--shadow);
+}
+
+header .expand {
+  background: var(--selection);
+  color: var(--selected);
+  padding: 0 12px;
+  gap: 7px;
+}
+@media (max-width: 760px) {
+  header .expand span {
+    display: none;
+  }
+}

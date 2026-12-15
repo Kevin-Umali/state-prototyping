@@ -1,0 +1,179 @@
+.graph {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.live-thumbnail iframe {
+  display: block;
+  position: absolute;
+  inset: 0;
+}
+.studio .pins > div {
+  display: grid;
+  gap: 8px;
+}
+.pins .line {
+  flex-wrap: wrap;
+}
+.pins .line button {
+  font-size: 12px;
+}
+.pins button.border {
+  min-height: 38px;
+}
+.pins button:disabled {
+  opacity: 0.55;
+}
+.studio [role='status'] {
+  min-height: 20px;
+}
+.studio label > .border {
+  margin: 12px 0 4px;
+}
+.workspace .screen.real-screen {
+  width: 346px;
+  padding: 12px;
+  min-height: 0;
+}
+.workspace .real-screen .line {
+  padding: 0 0 8px;
+  gap: 10px;
+  min-height: 40px;
+}
+.workspace .real-state-meta {
+  padding: 0 0 12px;
+}
+.workspace .real-description {
+  margin: 12px 0 0;
+  padding: 0;
+}
+.workspace .real-screen .line strong {
+  font-size: 16px;
+  line-height: 20px;
+}
+.workspace .overview .real-screen .line strong {
+  font-size: 20px;
+}
+.workspace .real-screen .icon {
+  width: 28px;
+  height: 28px;
+}
+.workspace .screen.real-screen .icon svg {
+  width: 17px;
+  height: 17px;
+}
+.workspace .list button {
+  gap: 10px;
+}
+.workspace .list button svg:last-child:not(:first-child) {
+  margin-left: auto;
+}
+header .border {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 760px) {
+  #root > header .trail a:not(:last-of-type),
+  #root > header .trail svg {
+    display: none;
+  }
+  #root > header .trail {
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow: hidden;
+    justify-content: start;
+  }
+  #root > header .trail b {
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+    text-align: start;
+    width: auto;
+  }
+  #root > header .trail a {
+    display: none;
+  }
+  #root > header .line {
+    gap: 4px;
+  }
+  .studio .pins {
+    padding-block: 8px;
+  }
+  .studio .pins textarea {
+    min-height: 72px;
+    margin: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen,
+  button {
+    transition: none;
+  }
+}
+.studio .pins .composer {
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 0;
+}
+.studio .composer code {
+  font: 400 12px/20px system-ui;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--secondary);
+}
+.studio .composer textarea {
+  margin: 0;
+  min-height: 80px;
+}
+.studio .composer textarea:disabled {
+  background: var(--inset);
+}
+.studio .pins {
+  grid-template-columns: minmax(0, 1fr);
+}
+.studio .pins .composer .line {
+  flex-wrap: nowrap;
+}
+@media (max-width: 760px) {
+  .studio .pins .composer {
+    gap: 4px;
+    padding: 4px 0;
+  }
+  .studio .composer textarea {
+    min-height: 60px;
+    padding: 6px 10px;
+  }
+}
+.workspace .screen.real-screen .react-flow__handle {
+  width: 6px;
+  height: 6px;
+}
+.workspace .screen.real-screen .react-flow__handle-top {
+  opacity: 0;
+}
+.workspace .real-screen .line strong {
+  font-variant-numeric: tabular-nums;
+}
+.workspace .react-flow__edge-text {
+  font-weight: 500;
+}
+.pins p {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.transition-label {
+  position: absolute;
+  display: block;
+  padding: 3px 6px;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--line);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}

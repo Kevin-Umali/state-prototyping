@@ -1,0 +1,100 @@
+.screen.real-screen {
+  width: 340px;
+  min-height: 350px;
+  height: auto;
+  display: block;
+}
+.real-screen .line {
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+}
+.real-screen .line strong {
+  font-size: 16px;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.real-state-meta {
+  padding: 0 8px 10px;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.live-thumbnail {
+  height: 240px;
+  overflow: hidden;
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  pointer-events: none;
+}
+.live-thumbnail iframe {
+  width: 800px;
+  height: 600px;
+  border: 0;
+  transform: scale(0.4);
+  transform-origin: top left;
+  pointer-events: none;
+}
+.live-thumbnail > span {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  color: var(--secondary);
+}
+.real-description {
+  padding: 0 8px;
+  margin: 10px 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--secondary);
+}
+.overview .screen.real-screen {
+  height: auto;
+  display: block;
+}
+.overview .real-screen .icon {
+  width: 28px;
+  height: 28px;
+}
+.overview .real-screen .icon svg {
+  width: 17px;
+  height: 17px;
+}
+.real-screen .line strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.real-description {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pins {
+  display: grid;
+  gap: 8px;
+  padding-block: 12px;
+  overflow-wrap: anywhere;
+}
+.pins code {
+  font-size: 11px;
+}
+.pins [aria-pressed='true'] {
+  background: var(--selection);
+  color: var(--selected);
+}
+.violation {
+  position: absolute;
+  inset: 12px 12px auto;
+  z-index: 10;
+  background: var(--error-bg);
+  color: var(--error);
+  padding: 12px;
+}
+label .border {
+  margin-block: 8px;
+}
