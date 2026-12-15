@@ -51,6 +51,36 @@ test('the library isolates invalid flows and preserves feedback across CLI sessi
   )
 })
 
+test('validation and discovery report malformed registry fields without crashing', (context) => {
+  const project = mkdtempSync(join(tmpdir(), 'invalid-fields-'))
+  context.after(() => rmSync(project, { recursive: true, force: true }))
+  const dir = join(project, '.state-prototype', 'checkout')
+  execFileSync(process.execPath, [CLI, 'init', dir, '--stack', 'vanilla'], { cwd: project })
+  const area = { id: 'main', label: 'Main' }
+  const state = { id: 'draft', area: 'main', label: 'Draft', description: 'Form' }
+  for (const [areas, states, field] of [
+    [[area], [{ ...state, label: 42 }], 'states[0].label'],
+    [[{ id: 'main' }], [state], 'areas[0].label'],
+    [[area], [null], 'states[0]'],
+    [[null], [state], 'areas[0]'],
+    [[area], [{ ...state, owner: {} }], 'states[0].owner'],
+    [[area], {}, 'states array'],
+  ]) {
+    writeFileSync(
+      join(dir, 'states.js'),
+      `export const areas=${JSON.stringify(areas)}, states=${JSON.stringify(states)}`,
+    )
+    const validation = spawnSync(process.execPath, [CLI, 'validate', dir], { encoding: 'utf8' })
+    assert.equal(validation.status, 2, validation.stderr)
+    const report = JSON.parse(validation.stdout)
+    assert.equal(report.ok, false)
+    const problem = report.errors.find((message) => message.includes(field))
+    assert.ok(problem, validation.stdout)
+    const [item] = JSON.parse(execFileSync(process.execPath, [CLI, 'list', project, '--json']))
+    assert.ok(item.error.includes(problem), item.error)
+  }
+})
+
 test(
   'dev prints a usable link to an existing state and rejects an unknown state',
   { timeout: 10000 },
