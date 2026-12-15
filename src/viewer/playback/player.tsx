@@ -16,9 +16,9 @@ import {
 import type { PlayerProps } from './use-playback.js'
 import './player.css'
 
-const History = ({ title, current, steps, entry, rewind, status, hold, live }: PlayerProps) => (
+const History = ({ title, current, steps, entry, rewind, status, onMenuToggle, live }: PlayerProps) => (
   <>
-    <Button className="run-location" popoverTarget="run-history" aria-label="Flow history" onClick={hold}>
+    <Button className="run-location" popoverTarget="run-history" aria-label="Flow history">
       <span role="status">
         <span>
           <span className="run-name">{title} · </span>Step {steps.length + 1} ·{' '}
@@ -28,7 +28,13 @@ const History = ({ title, current, steps, entry, rewind, status, hold, live }: P
       </span>
       <CaretDownIcon size={14} aria-hidden />
     </Button>
-    <nav popover="auto" id="run-history" className="run-menu" aria-label="Flow history">
+    <nav
+      popover="auto"
+      onToggle={onMenuToggle}
+      id="run-history"
+      className="run-menu"
+      aria-label="Flow history"
+    >
       {[{ label: entry, action: 'Start' }, ...steps].map(({ label, action }, index) => (
         <Button
           key={index}
@@ -52,7 +58,7 @@ const History = ({ title, current, steps, entry, rewind, status, hold, live }: P
     </nav>
   </>
 )
-const Result = ({ result, chooseResult, setChoosing }: PlayerProps) =>
+const Result = ({ result, chooseResult, onMenuToggle }: PlayerProps) =>
   result ? (
     <>
       <Button
@@ -67,12 +73,7 @@ const Result = ({ result, chooseResult, setChoosing }: PlayerProps) =>
         </span>
         <CaretDownIcon size={14} aria-hidden />
       </Button>
-      <div
-        id="run-results"
-        onToggle={(event) => setChoosing(event.newState === 'open')}
-        className="run-menu"
-        popover="auto"
-      >
+      <div id="run-results" onToggle={onMenuToggle} className="run-menu" popover="auto">
         <div className="result-hint">After {result.label}, use this result once.</div>
         {result.options.map(({ label, action }, index) => (
           <Button
@@ -96,7 +97,7 @@ const Result = ({ result, chooseResult, setChoosing }: PlayerProps) =>
       </div>
     </>
   ) : null
-const Actions = ({ choices, follow, hold, result }: PlayerProps) => (
+const Actions = ({ choices, follow, onMenuToggle, result }: PlayerProps) => (
   <>
     <Button
       className="run-actions"
@@ -104,7 +105,6 @@ const Actions = ({ choices, follow, hold, result }: PlayerProps) => (
       title="Actions"
       disabled={!choices.length}
       popoverTarget="run-options"
-      onClick={hold}
     >
       <FlowArrowIcon size={16} aria-hidden />
       {!result && (
@@ -114,7 +114,7 @@ const Actions = ({ choices, follow, hold, result }: PlayerProps) => (
         </>
       )}
     </Button>
-    <div id="run-options" className="run-menu" popover="auto">
+    <div id="run-options" onToggle={onMenuToggle} className="run-menu" popover="auto">
       {choices.map(({ action, to, label }, index) => (
         <Button
           key={index}
@@ -185,6 +185,14 @@ export const Player = (props: PlayerProps) => (
       )}
     </div>
     <iframe ref={props.frame} src={props.src} title="Live flow preview" />
+    {props.slow && (
+      <div className="run-delay" role="status">
+        <span>Still waiting for {props.current}. Check the preview server or restart the flow.</span>
+        <Button className="border" onClick={props.restart}>
+          Restart
+        </Button>
+      </div>
+    )}
     {props.full && (
       <Tool
         autoFocus

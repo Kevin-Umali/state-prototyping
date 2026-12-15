@@ -20,7 +20,8 @@ export function useReview(close: () => void) {
     edit: actions.edit,
     save: () => actions.save(),
     pending,
-    status,
+    status:
+      status || ((feedback.notes[active] ?? '') !== (model.savedNotes[active] ?? '') ? 'Unsaved note' : ''),
   }
   const set = store.setState
   const divider = useRef<HTMLInputElement>(null)

@@ -42,7 +42,12 @@ export function usePlayback() {
     if (!playing || !preview.ready || !next) return
     const timer = setTimeout(() => {
       const current = store.getState()
-      if (current.playback === playback && current.dialog === 'run' && !document.hidden)
+      if (
+        current.playback === playback &&
+        current.dialog === 'run' &&
+        !document.hidden &&
+        !document.querySelector('.run-menu:popover-open')
+      )
         player.follow(next, true)
     }, delay)
     return () => clearTimeout(timer)
@@ -56,14 +61,14 @@ export function usePlayback() {
   }, [player])
   const status = !choices.length
     ? 'End of flow'
-    : playing
-      ? timed
-        ? 'Waiting for result'
-        : 'Playing'
-      : choices.length > 1
-        ? 'Choose a path'
-        : playback?.paused
-          ? 'Paused'
+    : playback?.paused
+      ? 'Paused'
+      : playing
+        ? timed
+          ? 'Waiting for result'
+          : 'Playing'
+        : choices.length > 1
+          ? 'Choose a path'
           : repeat
             ? 'Repeat step?'
             : 'Interactive'
@@ -81,13 +86,26 @@ export function usePlayback() {
           result,
           full,
           ready: preview.ready,
+          slow: preview.slow,
           live: preview.live,
         }),
     })
     return () => {
       Reflect.deleteProperty(window, 'flowSnapshot')
     }
-  }, [active, choices, flow, playback, status, full, preview.ready, preview.live, result, visible])
+  }, [
+    active,
+    choices,
+    flow,
+    playback,
+    status,
+    full,
+    preview.ready,
+    preview.slow,
+    preview.live,
+    result,
+    visible,
+  ])
   return {
     player: playback
       ? {
@@ -95,7 +113,7 @@ export function usePlayback() {
           visible,
           result,
           chooseResult: player.chooseResult,
-          setChoosing,
+          onMenuToggle: () => setChoosing(!!document.querySelector('.run-menu:popover-open')),
           full,
           exit,
           enter: () => setFull(true),
@@ -112,7 +130,7 @@ export function usePlayback() {
           rewind: player.rewind,
           back: () => player.rewind(playback.path.length - 1),
           toggle: () => player.pause(playing),
-          hold: () => player.pause(true),
+
           follow: player.follow,
           stop: player.stop,
         }

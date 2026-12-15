@@ -1,13 +1,17 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { extname, join, relative } from 'node:path'
-import { MIRROR_FOLDER, MOVE_KINDS, hashFile, isInside, listFiles, toPosix } from './prototype-files.mjs'
-import type {
-  PrototypeMove,
-  PrototypeNotes,
-  PrototypeReason,
-  PrototypeSpec,
-  SpecValue,
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
+import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path'
+import {
+  MIRROR_FOLDER,
+  MOVE_KINDS,
+  errorMessage,
+  hashFile,
+  isInside,
+  listFiles,
+  readProjectRoot,
+  toPosix,
 } from './prototype-files.mjs'
+import type { PrototypeNotes, PrototypeReason } from './prototype-files.mjs'
+import { isNonEmptyString, isRecord, readArray, readReasons, readStrings } from './validation-inputs.mjs'
 
 interface Diagnostics {
   errors: string[]
@@ -16,11 +20,12 @@ interface Diagnostics {
 
 interface ProjectPaths {
   prototypeDirectory: string
-  projectRoot: string
+  projectRoot?: string
 }
 
-interface SpecCheckOptions extends Diagnostics, ProjectPaths {
-  spec?: PrototypeSpec
+interface SpecCheckOptions extends Diagnostics {
+  prototypeDirectory: string
+  spec?: unknown
   notes: PrototypeNotes
   reasons: PrototypeReason[]
   areaIds: string[]
@@ -80,59 +85,76 @@ const PATCH_PATTERNS = [
 ]
 const NUMBER_IN_PROSE = /\b\d+(?:\.\d+)?(?:px|rem|em|ms|%)(?![\w-])|#[0-9a-f]{6}\b|#[0-9a-f]{3}\b(?![\w-])/i
 
-const isNonEmptyString = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
-
 const checkValues = ({
   values,
   areaIds,
   stateIds,
   errors,
-}: Pick<SpecCheckOptions, 'areaIds' | 'stateIds' | 'errors'> & { values: SpecValue[] }): void => {
-  if (!Array.isArray(values)) {
-    errors.push('spec.js: `values` must be an array.')
-    return
-  }
+}: Pick<SpecCheckOptions, 'areaIds' | 'stateIds' | 'errors'> & { values: unknown[] }): void => {
   values.forEach((value, index) => {
     const name = `spec.js: values[${index}]`
-    if (!areaIds.includes(value.area))
+    if (!isRecord(value)) {
+      errors.push(`${name} must be an object with "area", "selector" and "expected".`)
+      return
+    }
+    if (!isNonEmptyString(value.area)) errors.push(`${name}.area must be a non-empty area id string.`)
+    else if (!areaIds.includes(value.area))
       errors.push(`${name} has unknown area "${value.area}". Areas: ${areaIds.join(', ') || 'none'}.`)
-    if (!isNonEmptyString(value.selector)) errors.push(`${name} needs a selector string.`)
-    const expected = Object.entries(value.expected ?? {})
-    if (!expected.length) errors.push(`${name} needs "expected": { cssProperty: renderedValue }.`)
-    expected
-      .filter(([, rendered]) => !['string', 'number'].includes(typeof rendered))
-      .forEach(([property]) =>
-        errors.push(`${name}.expected["${property}"] must be a rendered value like "14px".`),
-      )
-    if (value.states !== undefined && !Array.isArray(value.states))
-      errors.push(`${name}.states must be an array of state ids.`)
-    ;(value.states ?? [])
-      .filter((id) => !stateIds.includes(id))
-      .forEach((id) => errors.push(`${name}.states has unknown state "${id}".`))
-    if (
-      value.themes !== undefined &&
-      (!Array.isArray(value.themes) || value.themes.some((theme) => !THEMES.includes(theme)))
-    )
-      errors.push(`${name}.themes must be an array of ${THEMES.join(' or ')}.`)
+    if (!isNonEmptyString(value.selector)) errors.push(`${name}.selector must be a non-empty string.`)
+    if (!isRecord(value.expected) || !Object.keys(value.expected).length)
+      errors.push(`${name}.expected must be a non-empty object: { cssProperty: renderedValue }.`)
+    else
+      Object.entries(value.expected).forEach(([property, rendered]) => {
+        if (!property.trim()) errors.push(`${name}.expected needs non-empty CSS property names.`)
+        if (!isNonEmptyString(rendered) && !(typeof rendered === 'number' && Number.isFinite(rendered)))
+          errors.push(
+            `${name}.expected[${JSON.stringify(property)}] must be a rendered value like "14px" or a finite number.`,
+          )
+      })
+    if (value.states !== undefined)
+      readStrings(value.states, `${name}.states`, 'state ids', errors)
+        .filter((id) => !stateIds.includes(id))
+        .forEach((id) => errors.push(`${name}.states has unknown state "${id}".`))
+    if (value.themes !== undefined) {
+      const themes = readStrings(value.themes, `${name}.themes`, THEMES.join(' or '), errors)
+      if (themes.some((theme) => !THEMES.includes(theme)))
+        errors.push(`${name}.themes must be an array of ${THEMES.join(' or ')}.`)
+    }
   })
 }
 
-const checkDifferences = ({
-  differences,
-  errors,
-}: Pick<Diagnostics, 'errors'> & { differences: PrototypeReason[] }): void => {
-  if (!Array.isArray(differences)) {
-    errors.push('spec.js: `differences` must be an array.')
-    return
+const isPathString = (value: unknown): value is string => isNonEmptyString(value) && !value.includes('\0')
+
+const contains = (directory: string, path: string): boolean => directory === path || isInside(directory, path)
+
+// Resolve existing ancestors too, so a missing destination beneath a symlink
+// cannot escape the project while still looking like a relative project path.
+const physicalPath = (path: string): string => {
+  let ancestor = path
+  while (!existsSync(ancestor) && dirname(ancestor) !== ancestor) ancestor = dirname(ancestor)
+  if (ancestor !== path && !statSync(ancestor).isDirectory())
+    throw new Error(`Path parent ${ancestor} must be a directory.`)
+  return resolve(realpathSync(ancestor), relative(ancestor, path))
+}
+
+const checkProjectRoot = (
+  prototypeDirectory: string,
+  value: unknown,
+  errors: string[],
+): string | undefined => {
+  if (value !== undefined && !isPathString(value)) {
+    errors.push('spec.js: projectRoot must be a non-empty path string without null bytes.')
+    return undefined
   }
-  differences.forEach((difference, index) => {
-    const name = `spec.js: differences[${index}]`
-    if (!isNonEmptyString(difference.selector)) errors.push(`${name} needs a selector string.`)
-    if (!isNonEmptyString(difference.why))
-      errors.push(`${name} needs a "why" saying why production keeps it.`)
-    if (difference.props !== undefined && !Array.isArray(difference.props))
-      errors.push(`${name}.props must be an array of property names.`)
-  })
+  const root = readProjectRoot(prototypeDirectory, { projectRoot: value })
+  try {
+    if (!existsSync(root)) errors.push(`spec.js: projectRoot resolves to ${root}, which does not exist.`)
+    else if (!statSync(root).isDirectory()) errors.push(`spec.js: projectRoot ${root} must be a directory.`)
+    else return root
+  } catch (error) {
+    errors.push(`spec.js: could not inspect projectRoot ${root}: ${errorMessage(error)}`)
+  }
+  return undefined
 }
 
 const checkMoves = ({
@@ -141,59 +163,96 @@ const checkMoves = ({
   projectRoot,
   errors,
   warnings,
-}: Diagnostics & ProjectPaths & { moves: PrototypeMove[] }): string[] => {
-  if (!Array.isArray(moves)) {
-    errors.push('spec.js: `moves` must be an array.')
-    return []
-  }
+}: Diagnostics & ProjectPaths & { moves: unknown[] }): string[] => {
   const stale: string[] = []
+  const targets = new Set<string>()
+  const mirrorDirectory = join(prototypeDirectory, MIRROR_FOLDER)
   moves.forEach((move, index) => {
     const name = `spec.js: moves[${index}]`
-    if (!isNonEmptyString(move.from) || !move.from.startsWith(`${MIRROR_FOLDER}/`))
-      errors.push(`${name}.from must be a path under ${MIRROR_FOLDER}/.`)
-    else if (!existsSync(join(prototypeDirectory, move.from)))
-      errors.push(`${name}.from ${move.from} does not exist.`)
-    if (
-      !isNonEmptyString(move.to) ||
-      !isInside(projectRoot, join(projectRoot, move.to)) ||
-      isInside(prototypeDirectory, join(projectRoot, move.to))
-    ) {
-      errors.push(`${name}.to must be a path inside the project and outside the prototype.`)
+    if (!isRecord(move)) {
+      errors.push(`${name} must be an object with "from", "to" and "kind".`)
       return
+    }
+    if (!MOVE_KINDS.includes(typeof move.kind === 'string' ? move.kind : ''))
+      errors.push(`${name}.kind must be one of: ${MOVE_KINDS.join(', ')}.`)
+    if ((move.hook !== undefined || move.kind === 'container') && !isNonEmptyString(move.hook))
+      errors.push(`${name}.hook must be a non-empty string naming the hook that builds the view model.`)
+    if (move.base !== undefined && !isNonEmptyString(move.base))
+      errors.push(`${name}.base must be a non-empty hash string (state-prototyping mirror prints it).`)
+
+    try {
+      if (
+        !isPathString(move.from) ||
+        !move.from.startsWith(`${MIRROR_FOLDER}/`) ||
+        !isInside(mirrorDirectory, resolve(prototypeDirectory, move.from))
+      )
+        errors.push(
+          `${name}.from must be a file path under ${MIRROR_FOLDER}/ without traversal or null bytes.`,
+        )
+      else {
+        const source = resolve(prototypeDirectory, move.from)
+        if (!existsSync(source)) errors.push(`${name}.from ${move.from} does not exist.`)
+        else if (!isInside(physicalPath(mirrorDirectory), physicalPath(source)))
+          errors.push(`${name}.from must stay inside ${MIRROR_FOLDER}/, including symbolic links.`)
+        else if (!statSync(source).isFile()) errors.push(`${name}.from ${move.from} must be a file.`)
+      }
+    } catch (error) {
+      errors.push(`${name}.from could not be inspected: ${errorMessage(error)}`)
+    }
+
+    if (!isPathString(move.to) || isAbsolute(move.to)) {
+      errors.push(
+        `${name}.to must be a relative file path inside the project and outside the prototype, without null bytes.`,
+      )
+      return
+    }
+    if (!projectRoot) return
+    const productionFile = resolve(projectRoot, move.to)
+    try {
+      if (
+        !isInside(projectRoot, productionFile) ||
+        contains(prototypeDirectory, productionFile) ||
+        !isInside(physicalPath(projectRoot), physicalPath(productionFile)) ||
+        contains(physicalPath(prototypeDirectory), physicalPath(productionFile))
+      ) {
+        errors.push(`${name}.to must be a path inside the project and outside the prototype.`)
+        return
+      }
+      const destination = physicalPath(productionFile)
+      if (targets.has(destination)) errors.push(`spec.js: two moves target ${move.to}.`)
+      targets.add(destination)
+      const productionExists = existsSync(productionFile)
+      if (productionExists && !statSync(productionFile).isFile()) {
+        errors.push(`${name}.to ${move.to} must be a file, not a directory or another file type.`)
+        return
+      }
+      if (productionExists && move.base === undefined)
+        errors.push(
+          `${name}: ${move.to} exists in production, so the move needs "base" (state-prototyping mirror prints it).`,
+        )
+      if (!productionExists && isNonEmptyString(move.base))
+        warnings.push(`${name}: ${move.to} is gone from production. Find where it moved before applying.`)
+      if (productionExists && isNonEmptyString(move.base) && hashFile(productionFile) !== move.base) {
+        stale.push(move.to)
+        warnings.push(
+          `${name}: ${move.to} changed since it was mirrored. Merge the change into ${move.from}, then update "base".`,
+        )
+      }
+    } catch (error) {
+      errors.push(`${name}.to could not be inspected: ${errorMessage(error)}`)
     }
     if (isNonEmptyString(move.from) && move.from !== `${MIRROR_FOLDER}/${move.to}`)
       warnings.push(
         `${name}: ${move.from} is not at its project path ${move.to}. Mirror files keep their project path.`,
       )
-    if (!MOVE_KINDS.includes(move.kind)) errors.push(`${name}.kind must be one of: ${MOVE_KINDS.join(', ')}.`)
-    if (move.kind === 'container' && !isNonEmptyString(move.hook))
-      errors.push(`${name} is a container and needs "hook": the hook that builds its view model.`)
-
-    const productionFile = join(projectRoot, move.to)
-    const productionExists = existsSync(productionFile)
-    if (productionExists && !move.base)
-      errors.push(
-        `${name}: ${move.to} exists in production, so the move needs "base" (state-prototyping mirror prints it).`,
-      )
-    if (!productionExists && move.base)
-      warnings.push(`${name}: ${move.to} is gone from production. Find where it moved before applying.`)
-    if (productionExists && move.base && hashFile(productionFile) !== move.base) {
-      stale.push(move.to)
-      warnings.push(
-        `${name}: ${move.to} changed since it was mirrored. Merge the change into ${move.from}, then update "base".`,
-      )
-    }
   })
-  moves
-    .map((move) => move.to)
-    .filter((to, index, all) => to && all.indexOf(to) !== index)
-    .forEach((to) => errors.push(`spec.js: two moves target ${to}.`))
   return stale
 }
 
 const findPatchLines = (file: string, productionFile?: string): { line: number; why: string }[] => {
+  if (!statSync(file).isFile()) throw new Error(`${file} must be a regular file.`)
   const productionLines = new Set(
-    productionFile && existsSync(productionFile)
+    productionFile && existsSync(productionFile) && statSync(productionFile).isFile()
       ? readFileSync(productionFile, 'utf8')
           .split('\n')
           .map((line) => line.trim())
@@ -214,34 +273,59 @@ const checkMirror = ({
   moves,
   errors,
   warnings,
-}: Diagnostics & ProjectPaths & { moves: PrototypeMove[] }): number => {
+}: Diagnostics & ProjectPaths & { moves: unknown[] }): number => {
   const mirrorDirectory = join(prototypeDirectory, MIRROR_FOLDER)
   const mirrorFiles = listFiles(mirrorDirectory).map((file) => toPosix(relative(prototypeDirectory, file)))
-  const movedFiles = new Set((Array.isArray(moves) ? moves : []).map((move) => move.from))
+  const movedFiles = new Set(moves.filter(isRecord).map((move) => move.from))
   mirrorFiles
     .filter((file) => !movedFiles.has(file))
     .forEach((file) => warnings.push(`${file} has no move in spec.js, so it won't reach production.`))
   mirrorFiles
     .filter((file) => SOURCE_EXTENSIONS.has(extname(file)))
     .forEach((file) => {
-      const productionFile = join(projectRoot, file.slice(MIRROR_FOLDER.length + 1))
-      findPatchLines(join(prototypeDirectory, file), productionFile).forEach(({ line, why }) =>
-        errors.push(`${file}:${line}: ${why}.`),
-      )
+      if (!projectRoot) return
+      try {
+        const source = join(prototypeDirectory, file)
+        const productionFile = join(projectRoot, file.slice(MIRROR_FOLDER.length + 1))
+        if (!isInside(physicalPath(mirrorDirectory), physicalPath(source))) {
+          errors.push(`${file}: mirror files must stay inside ${MIRROR_FOLDER}/, including symbolic links.`)
+          return
+        }
+        const physicalProduction = physicalPath(productionFile)
+        if (
+          !isInside(physicalPath(projectRoot), physicalProduction) ||
+          contains(physicalPath(prototypeDirectory), physicalProduction)
+        ) {
+          errors.push(`${file}: the production path must stay inside the project and outside the prototype.`)
+          return
+        }
+        findPatchLines(source, productionFile).forEach(({ line, why }) =>
+          errors.push(`${file}:${line}: ${why}.`),
+        )
+      } catch (error) {
+        errors.push(`${file}: could not inspect mirror file: ${errorMessage(error)}`)
+      }
     })
 
   listFiles(join(prototypeDirectory, 'before'))
     .filter((file) => SOURCE_EXTENSIONS.has(extname(file)))
     .forEach((file) => {
-      readFileSync(file, 'utf8')
-        .split('\n')
-        .forEach((line, index) => {
-          if (COMMENT_LINE.test(line)) return
-          if (/['"`][^'"`]*\bmirror\//.test(line))
-            errors.push(
-              `${toPosix(relative(prototypeDirectory, file))}:${index + 1}: Before imports mirror/; it must import production only.`,
-            )
-        })
+      try {
+        if (!statSync(file).isFile()) throw new Error(`${file} must be a regular file.`)
+        readFileSync(file, 'utf8')
+          .split('\n')
+          .forEach((line, index) => {
+            if (COMMENT_LINE.test(line)) return
+            if (/['"`][^'"`]*\bmirror\//.test(line))
+              errors.push(
+                `${toPosix(relative(prototypeDirectory, file))}:${index + 1}: Before imports mirror/; it must import production only.`,
+              )
+          })
+      } catch (error) {
+        errors.push(
+          `${toPosix(relative(prototypeDirectory, file))}: could not inspect Before file: ${errorMessage(error)}`,
+        )
+      }
     })
   return mirrorFiles.length
 }
@@ -271,22 +355,31 @@ export const checkSpec = ({
   areaIds,
   stateIds,
   prototypeDirectory,
-  projectRoot,
   errors,
   warnings,
 }: SpecCheckOptions): SpecCheckResult => {
   checkNotesForNumbers({ notes, reasons, warnings })
-  if (!spec) {
+  if (spec === undefined) {
     warnings.push('spec.js not found. Rerun state-prototyping init to add it.')
     return { values: 0, differences: 0, moves: 0, mirrorFiles: 0, staleMirrors: [] }
   }
-  if (!existsSync(projectRoot))
-    errors.push(`spec.js: projectRoot resolves to ${projectRoot}, which does not exist.`)
-  const { values = [], differences = [], moves = [] } = spec
+  if (!isRecord(spec)) {
+    errors.push('spec.js: exports must be an object with values, differences and moves arrays.')
+    return { values: 0, differences: 0, moves: 0, mirrorFiles: 0, staleMirrors: [] }
+  }
+  const projectRoot = checkProjectRoot(prototypeDirectory, spec.projectRoot, errors)
+  const values = readArray(spec.values, 'spec.js: values', errors)
+  const differences = readArray(spec.differences, 'spec.js: differences', errors)
+  const moves = readArray(spec.moves, 'spec.js: moves', errors)
   checkValues({ values, areaIds, stateIds, errors })
-  checkDifferences({ differences, errors })
+  readReasons(differences, 'spec.js: differences', errors)
   const staleMirrors = checkMoves({ moves, prototypeDirectory, projectRoot, errors, warnings })
-  const mirrorFiles = checkMirror({ prototypeDirectory, projectRoot, moves, errors, warnings })
+  let mirrorFiles = 0
+  try {
+    mirrorFiles = checkMirror({ prototypeDirectory, projectRoot, moves, errors, warnings })
+  } catch (error) {
+    errors.push(`mirror/ or before/: could not inspect files: ${errorMessage(error)}`)
+  }
   return {
     values: values.length,
     differences: differences.length,
