@@ -8,6 +8,7 @@ const STEP_MS = 2200
 export function usePlayback() {
   const { store, flow, actions } = useSession()
   const playback = useStore(store, (state) => state.playback)
+  const visible = useStore(store, (state) => state.dialog === 'run')
   const active = useStore(store, (state) => state.active)
   const theme = useStore(store, (state) => state.theme)
   const { player } = actions
@@ -30,7 +31,12 @@ export function usePlayback() {
   const next = override ?? timed ?? (choices.length === 1 ? choices[0] : undefined)
   const repeat = next && (next.to === flow.entry || playback?.path.some((step) => step.to === next.to))
   const playing =
-    !choosing && !!playback && !playback.paused && !!next && (!!timed || (playback.autoplay && !repeat))
+    visible &&
+    !choosing &&
+    !!playback &&
+    !playback.paused &&
+    !!next &&
+    (!!timed || (playback.autoplay && !repeat))
   const delay = timed?.afterMs ?? STEP_MS
   useEffect(() => {
     if (!playing || !preview.ready || !next) return
@@ -62,7 +68,7 @@ export function usePlayback() {
             ? 'Repeat step?'
             : 'Interactive'
   useEffect(() => {
-    if (!playback) return
+    if (!playback || !visible) return
     Object.assign(window, {
       flowSnapshot: () =>
         structuredClone({
@@ -81,11 +87,12 @@ export function usePlayback() {
     return () => {
       Reflect.deleteProperty(window, 'flowSnapshot')
     }
-  }, [active, choices, flow, playback, status, full, preview.ready, preview.live, result])
+  }, [active, choices, flow, playback, status, full, preview.ready, preview.live, result, visible])
   return {
     player: playback
       ? {
           ...preview,
+          visible,
           result,
           chooseResult: player.chooseResult,
           setChoosing,

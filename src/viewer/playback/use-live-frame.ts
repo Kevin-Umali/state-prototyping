@@ -6,6 +6,7 @@ import type { Transition } from '../stores/playback.js'
 export function useLiveFrame(active: string, theme: Theme, choices: Transition[], exit: () => void) {
   const {
     flow,
+    store,
     actions: { player },
   } = useSession()
   const frame = useRef<HTMLIFrameElement>(null)
@@ -31,6 +32,7 @@ export function useLiveFrame(active: string, theme: Theme, choices: Transition[]
       if (event.source !== frame.current?.contentWindow || event.origin !== origin) return
       const message = event.data
       if (message?.type === 'player:rendered') setRendered({ id: message.id, live: message.live })
+      if (store.getState().dialog !== 'run') return
       if (message?.type === 'player:escape') exit()
       if (message?.type === 'player:pause') player.pause(true)
       if (ready && message?.type === 'prototype:select-state') {
@@ -41,7 +43,7 @@ export function useLiveFrame(active: string, theme: Theme, choices: Transition[]
     }
     window.addEventListener('message', receive)
     return () => window.removeEventListener('message', receive)
-  }, [choices, exit, origin, player, ready])
+  }, [choices, exit, origin, player, ready, store])
   return {
     frame,
     src: src.href,
