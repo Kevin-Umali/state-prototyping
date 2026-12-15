@@ -22,10 +22,8 @@ const ScreenView = ({ state, className, handles, meta, noted, thumbnail }: Scree
       {noted && <ChatTextIcon size={14} />}
     </div>
     <div className="real-state-meta">{meta}</div>
-    <div className="live-thumbnail" ref={thumbnail.element}>
-      {thumbnail.visible && (
-        <iframe title={thumbnail.title} src={thumbnail.source} tabIndex={-1} loading="lazy" inert />
-      )}
+    <div className="live-thumbnail">
+      {thumbnail.visible && <iframe title={thumbnail.title} src={thumbnail.source} tabIndex={-1} inert />}
       {!thumbnail.visible && <span>{state.label}</span>}
     </div>
     {state.description && <p className="real-description">{state.description}</p>}

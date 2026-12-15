@@ -274,3 +274,18 @@ button.run-restore:active:not(:focus-visible) {
     right: 8px;
   }
 }
+
+.run-delay {
+  position: absolute;
+  inset: auto 16px 16px;
+  margin-inline: auto;
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}

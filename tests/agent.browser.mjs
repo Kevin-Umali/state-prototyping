@@ -100,6 +100,39 @@ test(
     await dialog.dismiss()
     assert.equal((await action).ok, false)
     assert.equal(await page.getByLabel('Mark reviewed').getAttribute('aria-pressed'), 'false')
+    await step('Toggle Notes')
+    const note = page.getByPlaceholder('What should change?')
+    await note.fill('Keep the cart title')
+    await step('Back to flow')
+    await page.getByText('Unsaved', { exact: true }).waitFor()
+    await step('Expand preview')
+    await step('Toggle Notes')
+    assert.equal(await note.inputValue(), 'Keep the cart title')
+    await page.getByText('Unsaved note').waitFor()
+    // A delayed write must never clear a newer edit or advance its saved revision.
+    const pending = Promise.withResolvers()
+    const release = Promise.withResolvers()
+    await page.route(
+      '**/feedback?*',
+      async (route) => {
+        pending.resolve()
+        await release.promise
+        await route.continue()
+      },
+      { times: 1 },
+    )
+    const save = page.getByRole('button', { name: 'Save feedback' })
+    await save.click()
+    await pending.promise
+    await note.fill('Keep the cart title and item count')
+    release.resolve()
+    await page.getByText('Unsaved note').waitFor()
+    await page.waitForFunction(() => !document.querySelector('.note button').disabled)
+    assert.equal(await note.inputValue(), 'Keep the cart title and item count')
+    await save.click()
+    await page.getByText('Saved locally').waitFor()
+    const persisted = JSON.parse(execFileSync(process.execPath, [resolve('cli.mjs'), 'feedback', dir]))
+    assert.deepEqual(Object.values(persisted.notes), ['Keep the cart title and item count'])
     await step('Back to flow')
     await page.waitForFunction(() => !window.reviewSnapshot)
     assert.equal(
@@ -166,6 +199,17 @@ test(
     const snapshot = () => page.evaluate(() => window.flowSnapshot())
     const camera = () => page.locator('.react-flow__viewport').evaluate((element) => element.style.transform)
     await page.getByRole('button', { name: 'Run flow' }).waitFor()
+    await page.setViewportSize({ width: 1240, height: 760 })
+    for (const state of states) {
+      await page
+        .frameLocator('iframe[title="' + state.label + ' preview"]')
+        .frameLocator('iframe')
+        .locator('h1')
+        .filter({ hasText: state.id })
+        .waitFor()
+    }
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.getByRole('button', { name: 'Focus current state' }).click()
     const original = await camera()
     await press('Run flow')
     const dialog = page.getByRole('dialog', { name: 'Run flow' })
@@ -189,6 +233,9 @@ test(
     await press('Follow Fail to Failed')
     await press('Actions')
     await press('Follow Retry to Pending')
+    await press('Flow history')
+    await dialog.getByRole('navigation').waitFor()
+    await page.keyboard.press('Escape')
     await live.getByRole('heading', { name: 'done' }).waitFor()
     const result = await snapshot()
     assert.equal(result.status, 'End of flow')
@@ -243,6 +290,10 @@ test(
     await dialog.getByRole('button', { name: 'Expand preview' }).click()
     await page.waitForFunction(() => window.reviewSnapshot?.().state === 'idle')
     assert.equal(await page.evaluate(() => typeof window.flowSnapshot), 'undefined')
+    await page
+      .locator('dialog')
+      .getByLabel(/Switch to (light|dark) mode/)
+      .click()
     await press('Back to flow')
     assert.equal(await field.evaluate((el) => el.isConnected && el.value), 'Sam')
     await dialog.getByRole('button', { name: 'Expand preview' }).click()

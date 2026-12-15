@@ -28,6 +28,7 @@ export const Workspace = (props: WorkspaceProps) => (
         <Button className="border" aria-label={'Notes (' + props.noteCount + ')'} onClick={props.notes}>
           <ChatTextIcon size={17} />
           <span>Notes</span> {props.noteCount}
+          {props.unsaved && <small role="status">Unsaved</small>}
         </Button>
         <Button
           ref={props.expandButton}

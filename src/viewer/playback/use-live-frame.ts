@@ -10,19 +10,25 @@ export function useLiveFrame(active: string, theme: Theme, choices: Transition[]
     actions: { player },
   } = useSession()
   const frame = useRef<HTMLIFrameElement>(null)
-  const [initial] = useState(active)
-  const [reset, setReset] = useState(0)
+  // Review can change theme independently. Reloading the running document loses form values.
+  const [run, setRun] = useState({ state: active, theme, reset: 0 })
+  const [delayedState, setDelayedState] = useState<string>()
   const [rendered, setRendered] = useState<{ id: string; live: boolean }>()
   const src = new URL('stage.html', flow.base)
   src.search = new URLSearchParams({
-    state: reset ? flow.entry : initial,
-    theme,
+    state: run.state,
+    theme: run.theme,
     only: flow.beforeOnly ? 'before' : 'after',
     player: '1',
-    reset: String(reset),
+    reset: String(run.reset),
   }).toString()
   const origin = src.origin
   const ready = rendered?.id === active
+  useEffect(() => {
+    if (ready) return
+    const timer = setTimeout(() => setDelayedState(active), 6000)
+    return () => clearTimeout(timer)
+  }, [ready, active, run])
   useEffect(() => {
     if (rendered && !ready)
       frame.current?.contentWindow?.postMessage({ type: 'player:render', id: active }, origin)
@@ -31,7 +37,10 @@ export function useLiveFrame(active: string, theme: Theme, choices: Transition[]
     const receive = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow || event.origin !== origin) return
       const message = event.data
-      if (message?.type === 'player:rendered') setRendered({ id: message.id, live: message.live })
+      if (message?.type === 'player:rendered') {
+        setDelayedState(undefined)
+        setRendered({ id: message.id, live: message.live })
+      }
       if (store.getState().dialog !== 'run') return
       if (message?.type === 'player:escape') exit()
       if (message?.type === 'player:pause') player.pause(true)
@@ -48,10 +57,12 @@ export function useLiveFrame(active: string, theme: Theme, choices: Transition[]
     frame,
     src: src.href,
     ready,
+    slow: delayedState === active && !ready,
     live: rendered?.live,
     restart: () => {
+      setDelayedState(undefined)
       setRendered(undefined)
-      setReset((id) => id + 1)
+      setRun(({ reset }) => ({ state: flow.entry, theme, reset: reset + 1 }))
       player.start()
     },
   }

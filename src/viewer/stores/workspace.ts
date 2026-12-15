@@ -13,6 +13,7 @@ export function createWorkspace(flow: Flow, params: URLSearchParams) {
     search: '',
     left: innerWidth > SIDEBAR_BREAKPOINT,
     feedback: flow.feedback,
+    savedNotes: flow.feedback.notes,
     pending: false,
     status: '',
     copy: 'Copy for agent',
@@ -40,7 +41,6 @@ export function actionsFor(flow: Flow, store: Workspace) {
   }
   const open = (active: string, annotate = false) => {
     if (get().active !== active) select(active)
-    player.pause(true)
     set({ dialog: 'preview', panel: annotate ? 'notes' : '', picking: annotate, status: '' })
   }
   const dismiss = () => {
@@ -74,7 +74,7 @@ export function actionsFor(flow: Flow, store: Workspace) {
       const edited = current.notes !== feedback.notes
       const updated = { ...current, ...changes, revision }
       if (edited) updated.reviewed = current.reviewed
-      set({ feedback: updated, status: edited ? 'Unsaved note' : 'Saved locally' })
+      set({ feedback: updated, savedNotes: data.notes, status: edited ? 'Unsaved note' : 'Saved locally' })
       return true
     } catch (error) {
       set({ status: 'Not saved. ' + (error instanceof Error ? error.message : 'Try again.') })

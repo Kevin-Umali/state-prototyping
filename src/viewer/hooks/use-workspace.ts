@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
 import { useSession } from '../providers/workspace.js'
@@ -10,6 +10,17 @@ import { agentNotes, notedStates } from '../lib/feedback.js'
 export function useWorkspace() {
   const { flow, project, store, actions } = useSession()
   const set = store.setState
+  const unsaved = useStore(
+    store,
+    ({ feedback, savedNotes, pending }) =>
+      pending || Object.keys(feedback.notes).some((id) => feedback.notes[id] !== (savedNotes[id] ?? '')),
+  )
+  useEffect(() => {
+    if (!unsaved) return
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [unsaved])
   const model = useStore(
     store,
     useShallow(({ active, dialog, view, width, split, panel, theme, left, search, copy, feedback }) => ({
@@ -55,6 +66,7 @@ export function useWorkspace() {
     copyLabel: model.copy,
     toggleTheme: actions.toggleTheme,
     noteCount: noted.size,
+    unsaved,
     ...modal,
     close,
     summary,
