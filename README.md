@@ -58,6 +58,8 @@ Choose Before, After, Split or Slider inside the expanded viewer. Single-sided f
 
 Choose Annotate and select an element on either visible side. Save as many comments as you need, then choose Done. The feedback panel shows which side each comment belongs to. Return to the canvas to continue from the current state.
 
+Choose Mark reviewed when a state looks right. Next then opens the closest state that still needs a review. It skips reviewed states and wraps to the start of the list. While a flow is running, Next stays hidden so the run keeps its path.
+
 ## Review and protect changes
 
 With `dir=.state-prototype/billing/card`, run the relevant checks from the app directory.

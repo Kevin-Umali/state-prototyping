@@ -41,6 +41,9 @@ export const Changes = ({
         {rows.map(({ label, changes, reasons }, index) => {
           const { type, detail, icon: Symbol } = describe(label)
           const textChanged = changes.some((item) => item.property === 'text')
+          const ordered = changes.toSorted(
+            (a, b) => Number(b.property === 'text') - Number(a.property === 'text'),
+          )
           const summary = changes
             .map((item) => propertyLabel(item.property) + ' from ' + item.from + ' to ' + item.to)
             .join(', ')
@@ -67,8 +70,11 @@ export const Changes = ({
                 {!textChanged && detail && <span>{detail}</span>}
                 <CrosshairSimpleIcon size={17} aria-hidden />
               </Button>
-              {changes.map((item) => (
-                <div className="comparison" key={item.property}>
+              {reasons.map((reason) => (
+                <p key={reason}>{reason}</p>
+              ))}
+              {ordered.map((item) => (
+                <div className={'comparison' + (item.property === 'text' ? ' copy' : '')} key={item.property}>
                   {item.property !== 'text' && <span>{propertyLabel(item.property)}</span>}
                   <div>
                     <span aria-label={'Before ' + item.from}>{item.from}</span>
@@ -76,9 +82,6 @@ export const Changes = ({
                     <b aria-label={'After ' + item.to}>{item.to}</b>
                   </div>
                 </div>
-              ))}
-              {reasons.map((reason) => (
-                <p key={reason}>{reason}</p>
               ))}
             </div>
           )

@@ -1,6 +1,7 @@
 import type { ReviewProps } from '../hooks/use-review.js'
 import {
   CaretDownIcon,
+  CaretRightIcon,
   ColumnsIcon,
   ClockCounterClockwiseIcon,
   SparkleIcon,
@@ -28,7 +29,8 @@ export const Toolbar = (props: Props) => (
     <div className="studio-context">
       <Tool label="Back to flow" icon={ArrowLeftIcon} onClick={props.close} />
       <div>
-        <small>{props.flowTitle}</small>
+        <span>{props.flowTitle}</span>
+        <CaretRightIcon size={12} aria-hidden />
         <strong title={props.stateLabel}>{props.stateLabel}</strong>
       </div>
     </div>
@@ -81,7 +83,7 @@ export const Toolbar = (props: Props) => (
         icon={props.copied ? CheckCircleIcon : LinkIcon}
         onClick={props.copyLink}
       />
-      <Button className="primary" aria-pressed={props.picking} onClick={props.annotate}>
+      <Button className="border" aria-pressed={props.picking} onClick={props.annotate}>
         <CursorClickIcon size={17} />
         {props.picking ? 'Done' : 'Annotate'}
       </Button>

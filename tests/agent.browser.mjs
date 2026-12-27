@@ -1,12 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { once } from 'node:events'
 import { chromium } from 'playwright-core'
 import { start } from '../dist/src/server.mjs'
+import { dirFor } from '../dist/src/catalog.mjs'
 
 test(
   'an agent can inspect comparisons, locate additions and decline a review write',
@@ -307,5 +308,81 @@ test(
     await press('Run flow')
     await live.getByRole('textbox').press('Escape')
     await dialog.waitFor({ state: 'hidden' })
+  },
+)
+
+test(
+  'Mark reviewed offers the next state that still needs a review and wraps past reviewed ones',
+  { timeout: 20000 },
+  async (context) => {
+    const project = mkdtempSync(join(tmpdir(), 'review-loop-'))
+    const dir = dirFor(project, 'signup')
+    const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' })
+    context.after(async () => {
+      await browser.close()
+      rmSync(project, { recursive: true, force: true })
+    })
+    const inventory = join(project, 'states.json')
+    writeFileSync(
+      inventory,
+      JSON.stringify(
+        ['Form', 'Sending', 'Welcome'].map((label, index, labels) => ({
+          id: label.toLowerCase(),
+          area: 'main',
+          label,
+          description: label,
+          transitions: labels[index + 1] ? [{ action: 'Go', to: labels[index + 1].toLowerCase() }] : [],
+        })),
+      ),
+    )
+    execFileSync(
+      process.execPath,
+      [resolve('cli.mjs'), 'init', dir, '--stack', 'vanilla', '--states', inventory],
+      { cwd: project },
+    )
+    const server = await start(project)
+    context.after(() => server.close())
+    if (!server.listening) await once(server, 'listening')
+    const page = await browser.newPage()
+    page.setDefaultTimeout(4000)
+    const origin = 'http://127.0.0.1:' + server.address().port
+    await page.goto(origin + '/?flow=signup&state=sending&view=after')
+    const button = (name) => page.locator('dialog').getByRole('button', { name, exact: true })
+    const active = (id) => page.waitForFunction((id) => window.reviewSnapshot?.().state === id, id)
+    await active('sending')
+    assert.equal(await button('Next: Welcome').count(), 0)
+    await button('Mark reviewed').click()
+    await button('Next: Welcome').click()
+    await active('welcome')
+    await button('Mark reviewed').click()
+    await button('Next: Form').click()
+    await active('form')
+    await button('Mark reviewed').click()
+    await button('Reviewed, mark as unreviewed').waitFor()
+    assert.equal(
+      await page
+        .locator('dialog')
+        .getByRole('button', { name: /^Next: / })
+        .count(),
+      0,
+    )
+    assert.equal(
+      await page
+        .locator('dialog')
+        .getByRole('progressbar', { name: 'Review progress' })
+        .getAttribute('aria-valuenow'),
+      '3',
+    )
+    await page.goto(origin)
+    await page.getByText('Every state is reviewed').waitFor()
+    await page.getByRole('link', { name: 'Open journey Signup' }).waitFor()
+
+    const saved = join(dir, '.review-feedback.json')
+    const feedback = JSON.parse(readFileSync(saved, 'utf8'))
+    writeFileSync(saved, JSON.stringify({ ...feedback, reviewed: ['form', 'sending', 'deleted'] }))
+    await page.goto(origin)
+    await page.getByText('1 of 3 states left to review').waitFor()
+    await page.goto(origin + '/?flow=signup')
+    await page.getByText('2 of 3 reviewed').waitFor()
   },
 )
