@@ -4,7 +4,7 @@ Review connected UI states in a local browser. Group journeys by feature, inspec
 
 ## Install the release
 
-Use Node.js 22.13 or later. Download the package from the [GitHub release](https://github.com/Kevin-Umali/state-prototyping/releases/tag/v0.2.0), then run `npm install -g ./kevin-umali-state-prototyping-0.2.0.tgz`. Confirm that `state-prototyping --version` prints `0.2.0`.
+Use Node.js 22.13 or later. Download the package from the [GitHub release](https://github.com/Kevin-Umali/state-prototyping/releases/tag/v0.2.1), then run `npm install -g ./kevin-umali-state-prototyping-0.2.1.tgz`. Confirm that `state-prototyping --version` prints `0.2.1`.
 
 ## Run from a checkout
 
