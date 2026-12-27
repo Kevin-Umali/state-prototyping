@@ -27,7 +27,6 @@
     "format:check": "prettier --check .",
     "test": "bun run build && node --test tests/*.test.mjs",
     "test:browser": "bun run build && node --test tests/*.browser.mjs",
-    "release": "node tooling/release.mjs",
     "check": "bun run lint && bun run format:check && bun run typecheck && bun run test"
   },
   "dependencies": {
