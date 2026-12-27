@@ -1,6 +1,6 @@
 {
   "name": "@kevin-umali/state-prototyping",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "repository": "github:Kevin-Umali/state-prototyping",
   "description": "Local journey canvas, live UI review and prototype verification for coding agents",
   "type": "module",

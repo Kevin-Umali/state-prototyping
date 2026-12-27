@@ -11,6 +11,7 @@ export interface TransitionViewProps {
   style: CSSProperties | undefined
   label: ReactNode
   title: string | undefined
+  leaving: boolean
   labelStyle: CSSProperties
 }
 
@@ -30,6 +31,7 @@ export const withTransitionController = (View: ComponentType<TransitionViewProps
       style,
       label,
       title: typeof label === 'string' ? label : undefined,
+      leaving: !!data?.leaving,
       labelStyle: {
         transform: 'translate(-50%,-50%) translate(' + x + 'px,' + y + 'px) scale(' + scale + ')',
         maxWidth:

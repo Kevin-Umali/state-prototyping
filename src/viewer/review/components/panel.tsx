@@ -1,5 +1,5 @@
 import type { ReviewProps } from '../hooks/use-review.js'
-import { GitDiffIcon, ChatTextIcon, XIcon } from '../../icons.js'
+import { XIcon } from '../../icons.js'
 import { Tool, Note } from '../../components/common.js'
 import { Changes } from './changes.js'
 import { Pins } from './pins.js'
@@ -10,12 +10,10 @@ export const Panel = (props: Props) => (
       <strong>
         {props.panel === 'changes' ? (
           <>
-            <GitDiffIcon size={19} /> Changes <span>{props.count}</span>
+            Changes <span>{props.count}</span>
           </>
         ) : (
-          <>
-            <ChatTextIcon size={19} /> Notes
-          </>
+          'Notes'
         )}
       </strong>
       <Tool

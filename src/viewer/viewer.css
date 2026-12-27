@@ -1,345 +1,255 @@
 @import '@ui-sdk/core/layer.css';
 @import './base.css';
 
+#root {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+}
 header {
-  min-height: 64px;
-  padding: 8px 20px;
+  min-height: var(--bar);
+  padding: 0 12px;
   justify-content: space-between;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
 }
-.brand {
-  font-size: 1rem;
-  font-weight: 550;
-  letter-spacing: -0.03em;
+header > .line {
+  min-width: 0;
 }
-header > .line:first-child button {
-  margin-inline-start: 8px;
+header > .line:last-child {
+  flex: none;
 }
-small {
-  background: var(--inset);
+.trail,
+.trail a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.trail {
   color: var(--secondary);
-  font-size: 0.6875rem;
-  padding: 2px 6px;
-  border-radius: 6px;
-  line-height: 16px;
+}
+.trail a {
+  min-height: 32px;
+  color: inherit;
+  text-decoration: none;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+.trail svg + a {
+  display: block;
+  line-height: 32px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trail a:first-child {
+  flex: none;
+}
+.trail > svg {
+  width: 12px;
+  color: var(--line-strong);
+}
+.trail > :last-child {
+  color: var(--ink);
+}
+.trail b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.logo {
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  background: var(--action);
+  color: var(--on-action);
+}
+@media (hover: hover) and (pointer: fine) {
+  .trail a:hover {
+    color: var(--ink);
+  }
+}
+header .border {
+  font-variant-numeric: tabular-nums;
+}
+header .border small {
+  background: var(--pending-bg);
+  color: var(--pending);
 }
 .workspace {
   display: flex;
   min-width: 0;
   position: relative;
-  gap: 12px;
-  margin: 0 12px 12px;
 }
-aside,
-main,
-.screen,
-.tools,
-dialog {
-  border: 1px solid var(--line);
-  background: var(--surface);
-  border-radius: 14px;
-}
-aside,
 main {
   position: relative;
   overflow: hidden;
-}
-main {
   flex: 1;
   min-width: 0;
   background: var(--canvas);
   container-type: inline-size;
 }
-aside {
-  display: flex;
-  flex-direction: column;
-  overflow: auto;
-}
-aside > * {
+
+/* The canvas and the review share this panel, so the list stays put when a state opens. */
+.states {
+  width: var(--side);
   flex: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 16px;
+  background: var(--surface);
+  border-inline-end: 1px solid var(--line);
 }
-aside > .line {
-  padding: 12px 16px;
-  min-height: 60px;
-}
-aside > .line > :last-child,
-.screen small,
-dialog > .line button {
-  margin-inline-start: auto;
-}
-.list {
-  width: 224px;
-}
-.search {
-  background: var(--inset);
-  border-radius: 8px;
-}
-.search {
-  margin-inline: 16px;
-  color: var(--secondary);
-  padding: 8px 12px;
-}
-input {
-  background: none;
-  border: 0;
-  min-width: 0;
-  width: 100%;
-  color: var(--ink);
-  padding: 0;
-}
-input:focus-visible {
-  outline: none;
-}
-::placeholder {
-  color: var(--secondary);
-  opacity: 1;
-}
-.list section {
+.states-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: grid;
-  gap: 4px;
-  margin: 24px 8px 0;
+  gap: 12px;
+  padding: 16px 16px 8px;
+  background: var(--surface);
 }
-p,
-footer,
-.context {
-  margin: 0;
+.states-head .line {
+  justify-content: space-between;
+}
+.states-head strong {
+  font-weight: 600;
+}
+.states-head .line span {
   color: var(--secondary);
   font-size: 0.75rem;
-  font-weight: 400;
-}
-.list p {
-  margin: 0 8px 4px;
-}
-.list > p {
-  margin: 16px;
-}
-.list button {
-  width: 100%;
-  justify-content: flex-start;
-  padding: 8px;
-  text-align: start;
-  gap: 12px;
-}
-.list .icon {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-}
-.list button[aria-current],
-.blue {
-  color: var(--selected);
-  background: var(--selection);
-}
-.list button[aria-current] {
-  font-weight: 500;
-}
-.green {
-  color: var(--success);
-  background: var(--success-bg);
-}
-.red {
-  color: var(--error);
-  background: var(--error-bg);
-}
-.amber {
-  color: var(--pending);
-  background: var(--pending-bg);
-}
-footer {
-  margin-top: auto;
-  padding: 24px 16px 16px;
-}
-.screen {
-  width: 288px;
-  padding: 8px;
-  box-shadow: 0 1px 3px #16223709;
-  transition: box-shadow 140ms ease;
-}
-.screen.active {
-  border-color: var(--action);
-  box-shadow:
-    0 0 0 3px var(--selection),
-    var(--shadow);
-}
-.screen .line {
-  padding: 4px 8px 12px;
-}
-.screen .react-flow__handle {
-  width: 8px;
-  height: 8px;
-  background: var(--connector);
-  border-color: var(--surface);
-}
-.react-flow__attribution,
-.react-flow__attribution a {
-  background: var(--surface);
-  color: var(--secondary);
-}
-.tools {
-  position: absolute;
-  bottom: 20px;
-  inset-inline: 0;
-  margin: auto;
-  width: max-content;
-  max-width: calc(100% - 16px);
-  padding: 6px;
-  gap: 4px;
-  box-shadow: var(--shadow);
-  z-index: 5;
-}
-.tools button {
-  min-height: 36px;
-  min-width: 36px;
-}
-.tools [title='Focus current state'] {
-  min-width: 52px;
   font-variant-numeric: tabular-nums;
 }
-.tools .primary {
-  margin-inline-start: 8px;
-  padding-inline: 16px;
+.states section {
+  display: grid;
+  gap: 1px;
+  padding: 0 8px;
 }
-textarea {
-  display: block;
-  resize: vertical;
-  min-height: 96px;
-  margin-top: 8px;
+.states section > p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 8px 4px;
+  font-size: 0.75rem;
+}
+.states > p {
+  margin: 12px 16px;
+}
+.states button {
   width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  padding: 12px;
-  font-weight: 400;
+  min-height: 34px;
+  justify-content: flex-start;
+  text-align: start;
+  gap: 10px;
 }
+.states button > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.states button > svg {
+  color: var(--secondary);
+}
+.states [aria-current] {
+  background: var(--selection);
+  color: var(--selected);
+  font-weight: 500;
+}
+.states [aria-current] > svg {
+  color: inherit;
+}
+.icon {
+  display: grid;
+  flex: none;
+}
+.idle {
+  color: var(--connector);
+}
+/* A plain dot. A ring would read as an empty checkbox beside the review ticks. */
+.idle svg {
+  transform: scale(0.45);
+}
+.success {
+  color: var(--success);
+}
+.error {
+  color: var(--error);
+}
+.pending {
+  color: var(--pending);
+}
+
 dialog {
   color: inherit;
-  padding: 20px;
-  width: min(400px, 95vw);
+  padding: 0 20px 20px;
+  width: min(480px, 95vw);
   max-height: 92dvh;
-  box-shadow: var(--shadow);
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--floating);
 }
 dialog::backdrop {
-  background: #10192a52;
+  background: #10131a66;
 }
 dialog > .line {
-  margin-bottom: 16px;
+  justify-content: space-between;
+  min-height: 56px;
 }
-dialog > .border,
-dialog label {
-  display: block;
-  margin-top: 16px;
+dialog > .line strong {
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 pre {
+  margin: 0 0 20px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font: inherit;
 }
+.note button {
+  margin: 10px 0 4px;
+}
+.note [role='status'] {
+  min-height: 20px;
+}
+.note .context {
+  color: var(--secondary);
+  font-weight: 400;
+}
 @media (max-width: 1050px) {
-  .list {
+  .workspace .states {
     position: absolute;
     inset-block: 0;
     inset-inline-start: 0;
     z-index: 8;
-    box-shadow: var(--shadow);
-  }
-  .brand {
-    display: none;
+    box-shadow: var(--floating);
   }
 }
 @media (max-width: 760px) {
-  .logo {
-    display: none;
-  }
   header {
-    padding: 8px;
-    min-height: 60px;
+    padding: 4px 8px;
     gap: 4px;
   }
-  header > .line:first-child button {
-    margin: 0;
+  header .line {
+    gap: 4px;
   }
-  .workspace {
-    margin: 0 8px 8px;
+  .trail:has(b) > :not(b) {
+    display: none;
   }
-  button,
-  .tools button {
+  .states button {
     min-height: 44px;
-    min-width: 44px;
   }
-  .tools {
-    gap: 0;
-    padding: 4px;
+  header .border kbd,
+  header .expand span,
+  header .notes span {
+    display: none;
   }
-  .tools .primary {
-    margin-inline-start: 0;
-    padding-inline: 12px;
-  }
-  input,
-  textarea {
-    font-size: 1rem;
-  }
-}
-@container (max-width:360px) {
-  .tools {
-    gap: 0;
-    padding: 4px;
-  }
-  .tools .primary {
-    margin-inline-start: 0;
+  header .notes:has(small) {
     padding-inline: 8px;
-    gap: 4px;
-  }
-  .tools [title='Focus current state'] {
-    min-width: 44px;
-    padding-inline: 2px;
-  }
-  .tools button {
-    padding-inline: 4px;
-  }
-}
-.overview .screen {
-  height: 148px;
-  display: grid;
-  align-items: center;
-}
-.overview .screen .line {
-  padding: 8px;
-  gap: 12px;
-}
-.overview .screen strong {
-  font-size: 26px;
-  line-height: 1.15;
-}
-.overview .screen .icon {
-  width: 54px;
-  height: 54px;
-  border-radius: 14px;
-}
-.overview .icon svg {
-  width: 32px;
-  height: 32px;
-}
-.overview .screen small {
-  display: none;
-}
-.overview {
-  --edge-size: 18px;
-}
-header .border,
-.tools .primary {
-  white-space: nowrap;
-  flex: none;
-}
-@media (max-width: 420px) {
-  header .border span {
-    display: none;
-  }
-  header .border {
-    padding-inline: 6px;
-    gap: 4px;
-  }
-}
-@container (max-width:340px) {
-  .tools .primary span {
-    display: none;
   }
 }

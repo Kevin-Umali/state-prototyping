@@ -1,5 +1,5 @@
 import { useReviewSnapshot } from './use-review-snapshot.js'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import { useSession } from '../../providers/workspace.js'
 import { useElementWidth } from '../../hooks/use-element-width.js'
@@ -8,6 +8,8 @@ import type { Mode, Panel } from '../../types/workspace.js'
 import type { ChangeKind } from '../types.js'
 import { useStage } from './use-stage.js'
 import { useCopyLink } from './use-copy-link.js'
+import { groupStates } from '../../lib/group-states.js'
+import { notedStates, reviewedStates } from '../../lib/feedback.js'
 export function useReview(close: () => void) {
   const { flow, actions, store } = useSession()
   const model = useStore(store)
@@ -47,6 +49,15 @@ export function useReview(close: () => void) {
 
   const previous = flow.states[index - 1],
     next = flow.states[index + 1]
+  const { reviewed } = feedback
+  // Start after the current state, then wrap. A running flow follows its own path instead.
+  const remaining = [...flow.states.slice(index + 1), ...flow.states.slice(0, index)].filter(
+    (item) => !reviewed.includes(item.id),
+  )
+  const groups = useMemo(() => groupStates(flow, model.search), [flow, model.search])
+  const noted = useMemo(() => notedStates(feedback), [feedback])
+  const noteCount =
+    feedback.annotations.filter((pin) => pin.state === active).length + (note.note.trim() ? 1 : 0)
   const split = view === 'split'
   const count = diff ? diff.changes.length + (diff.added?.length || 0) + (diff.removed?.length || 0) : 0
   const total = width ? (split ? width * 2 + SPLIT_GAP : width) : size
@@ -75,7 +86,17 @@ export function useReview(close: () => void) {
       picking,
       annotate: () => setPicking(!picking),
     },
-    journey: { states: flow.states, active, select: actions.select, reviewedIds: feedback.reviewed },
+    journey: {
+      groups,
+      areaCount: flow.areas.length,
+      states: flow.states.map((item) => item.id),
+      active,
+      reviewed: reviewedStates(flow, feedback),
+      noted,
+      search: model.search,
+      filter: (search: string) => set({ search }),
+      select: actions.select,
+    },
     stage: {
       frame,
       url,
@@ -133,7 +154,10 @@ export function useReview(close: () => void) {
       count,
       pending,
       review: actions.review,
-      reviewed: feedback.reviewed.includes(active),
+      reviewed: reviewed.includes(active),
+      upNext: model.playback ? undefined : remaining[0],
+      noteCount,
+      picking,
     },
   }
 }

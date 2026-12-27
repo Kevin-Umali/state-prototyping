@@ -13,11 +13,20 @@ export const Ports = ({ handles = [] }: PortsProps) =>
     <Handle key={id} id={id} type={type} position={position} style={style} />
   ))
 
-const TransitionView = ({ id, path, markerEnd, style, label, title, labelStyle }: TransitionViewProps) => (
+const TransitionView = ({
+  id,
+  path,
+  markerEnd,
+  style,
+  label,
+  title,
+  leaving,
+  labelStyle,
+}: TransitionViewProps) => (
   <>
     <BaseEdge id={id} path={path} markerEnd={markerEnd} style={style} />
     <EdgeLabelRenderer>
-      <span className="transition-label" title={title} style={labelStyle}>
+      <span className={'transition-label' + (leaving ? ' leaving' : '')} title={title} style={labelStyle}>
         {label}
       </span>
     </EdgeLabelRenderer>

@@ -5,7 +5,7 @@ import {
   CaretLeftIcon,
   CaretRightIcon,
   ChatTextIcon,
-  CheckCircleIcon,
+  CheckIcon,
   ArrowCounterClockwiseIcon,
 } from '../../icons.js'
 import { Tool } from '../../components/common.js'
@@ -24,9 +24,8 @@ export const Dock = (props: Props) => (
         <span>Step {props.playback.path.length + 1}</span>
       ) : (
         <>
-          {' '}
           <span>
-            {props.index + 1} / {props.stateCount}
+            {props.index + 1} of {props.stateCount}
           </span>
           <Tool
             label="Next state"
@@ -41,7 +40,6 @@ export const Dock = (props: Props) => (
       <Tool label="Reset state" icon={ArrowCounterClockwiseIcon} onClick={props.reset} />
       {props.transitions.map(({ action, to }) => (
         <Button
-          className="border"
           key={action + to}
           aria-label={'Follow ' + action}
           onClick={() => props.follow({ action, to })}
@@ -62,17 +60,29 @@ export const Dock = (props: Props) => (
       <Button aria-label="Toggle Notes" aria-pressed={props.panel === 'notes'} onClick={props.notes}>
         <ChatTextIcon size={17} />
         <span>Notes</span>
+        {props.noteCount || ''}
       </Button>
       <Button
+        className={props.reviewed ? 'done' : props.picking ? 'border' : 'primary'}
         disabled={props.pending}
         aria-label={props.reviewed ? 'Reviewed, mark as unreviewed' : 'Mark reviewed'}
         aria-pressed={props.reviewed}
         data-agent-confirm="Change the review status of this state?"
         onClick={props.review}
       >
-        <CheckCircleIcon size={18} weight={props.reviewed ? 'fill' : 'regular'} />
-        <span>{props.reviewed ? 'Reviewed' : 'Mark reviewed'}</span>
+        <CheckIcon size={15} weight="bold" />
+        {props.reviewed ? 'Reviewed' : 'Mark reviewed'}
       </Button>
+      {props.reviewed && props.upNext && (
+        <Button
+          className="primary up-next"
+          aria-label={'Next: ' + props.upNext.label}
+          onClick={() => props.select(props.upNext!.id)}
+        >
+          Next<span>: {props.upNext.label}</span>
+          <ArrowRightIcon size={15} />
+        </Button>
+      )}
     </div>
   </footer>
 )

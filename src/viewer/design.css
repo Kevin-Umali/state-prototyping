@@ -1,122 +1,43 @@
+/* Violet marks where you are and what comes next. Red, amber and green describe a state. Ink shows progress. */
 :root {
-  --action: #5650d8;
-  --selection: #efefff;
-  --selected: #4640bd;
-  --canvas: #f6f7fa;
-  --connector: #7471cc;
-  --dot: #ced1de;
+  color-scheme: light;
+  --surface: light-dark(#fff, #1c1e24);
+  --canvas: light-dark(#f4f5f8, #131418);
+  --inset: light-dark(#f1f2f5, #272a32);
+  --hover: light-dark(#eceef2, #2f333d);
+  --line: light-dark(#e2e5eb, #30343e);
+  --line-strong: light-dark(#c9cedb, #4a505e);
+  --dot: light-dark(#d5d9e3, #2b2e37);
+  --ink: light-dark(#1d2129, #eef0f4);
+  --secondary: light-dark(#596270, #aab2c0);
+  --action: light-dark(#5650d8, #b3aeff);
+  --action-hover: light-dark(#4640bd, #c7c3ff);
+  --on-action: light-dark(#fff, #1b1845);
+  --selection: light-dark(#eeedff, #2f2d4e);
+  --selected: light-dark(#4640bd, #ccc9ff);
+  --connector: light-dark(#a3aabb, #5d6473);
+  --success: light-dark(#146644, #8ce0bb);
+  --pending: light-dark(#805106, #f5ce86);
+  --pending-bg: light-dark(#fff3d7, #41331e);
+  --error: light-dark(#a02d42, #ffa9b6);
+  --error-bg: light-dark(#ffedf0, #462831);
+  --lift: light-dark(#1d21290f, #0006);
+  --raised: 0 0 0 1px var(--line), 0 1px 2px var(--lift);
+  --floating: 0 0 0 1px var(--line), 0 2px 4px var(--lift), 0 8px 16px -8px var(--lift);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --bar: 52px;
+  --side: 240px;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
 }
 :root[data-theme='dark'] {
-  --action: #b3aeff;
-  --selected: #ccc9ff;
-  --selection: #333153;
-  --canvas: #16171d;
-  --dot: #3a3a45;
-  --connector: #aca6ff;
+  color-scheme: dark;
 }
-svg {
-  flex-shrink: 0;
-}
-kbd {
-  font: 12px system-ui;
-  color: var(--secondary);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 0 4px;
-  background: var(--surface);
-}
-.trail a {
-  text-transform: capitalize;
-}
-.trail > svg {
-  width: 12px;
-}
-.list progress {
-  display: block;
-  appearance: none;
-  width: 100%;
-  height: 5px;
-  margin-top: 10px;
-  border: none;
-  border-radius: 6px;
-  overflow: hidden;
-  background: var(--inset);
-  accent-color: var(--action);
-}
-.list progress::-webkit-progress-bar {
-  background: var(--inset);
-}
-.list progress::-webkit-progress-value {
-  background: var(--action);
-}
-.note button {
-  margin: 10px 0 4px;
-}
-.note [role='status'] {
-  min-height: 18px;
-}
-.library .shelf {
-  display: block;
-  overflow: visible;
-  background: none;
-  border: 0;
-}
-.folders {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  gap: 12px;
-}
-.folders a {
-  color: inherit;
-  display: grid;
-  padding: 16px;
-  gap: 6px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow);
-  text-decoration: none;
-}
-.folders svg {
-  margin-bottom: 10px;
-  color: var(--selected);
-}
-@media (hover: hover) and (pointer: fine) {
-  .folders a:hover {
-    border-color: var(--action);
-  }
-}
-.library .entry {
-  padding-block: 16px;
-}
-.library .entry small {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.library .empty {
-  margin-top: 32px;
-  overflow-wrap: anywhere;
-}
-.library .search {
-  margin-bottom: 20px;
-}
-.workspace .screen.real-screen {
-  box-shadow: var(--shadow);
-}
-.workspace .screen.active {
-  box-shadow:
-    0 0 0 3px var(--selection),
-    var(--shadow);
-}
-
-header .expand {
-  background: var(--selection);
-  color: var(--selected);
-  padding: 0 12px;
-  gap: 7px;
-}
-@media (max-width: 760px) {
-  header .expand span {
-    display: none;
+@media (prefers-contrast: more) {
+  :root {
+    --line: var(--secondary);
+    --secondary: var(--ink);
+    --connector: var(--ink);
   }
 }

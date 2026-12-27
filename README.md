@@ -4,7 +4,7 @@ Review connected UI states in a local browser. Group journeys by feature, inspec
 
 ## Install the release
 
-Use Node.js 22.13 or later. Download the package from the [GitHub release](https://github.com/Kevin-Umali/state-prototyping/releases/tag/v0.2.0), then run `npm install -g ./kevin-umali-state-prototyping-0.2.0.tgz`. Confirm that `state-prototyping --version` prints `0.2.0`.
+Use Node.js 22.13 or later. Download the package from the [GitHub release](https://github.com/Kevin-Umali/state-prototyping/releases/tag/v0.2.1), then run `npm install -g ./kevin-umali-state-prototyping-0.2.1.tgz`. Confirm that `state-prototyping --version` prints `0.2.1`.
 
 ## Run from a checkout
 
@@ -46,6 +46,8 @@ Declare branches and retries in `states.js`. Replace starter markup with the act
 
 The canvas shows one live thumbnail per state. Press `/` to find a state. Select a node and choose Expand or press Enter with the canvas background focused. Double-clicking a node opens it directly.
 
+The map marks the entry state, saved notes and reviewed states. It highlights the routes out of the selected state. When you zoom out, names stay readable and descriptions step aside. The state list stays in the same place when you open a state for review.
+
 Run flow starts at the entry state and waits for input. Use the prototype's own controls. Full screen gives the app the entire browser viewport. Press Escape to restore the toolbar. Open the state name to rewind. Before submitting, choose Next result to simulate an error. The choice applies once after the usual loading delay. Retry uses the default unless you choose again. Actions still lets you follow an immediate transition. Play starts an optional walkthrough of single paths. Review pauses the run and opens the inspection tools.
 
 Keep the app mounted across transitions. Preserve the template's `data-live-states` marker and `prototype:render-state` listener. Use the event's `detail` as the next state ID. Update the existing view without changing its root key. Wire the real controls to `parent.postMessage({ type: 'prototype:select-state', id }, location.origin)` with a declared destination. Frames without the marker reload on each transition and show “Page preview”.
@@ -55,6 +57,8 @@ Model delayed results explicitly. For example, Save enters Saving. Give one outg
 Choose Before, After, Split or Slider inside the expanded viewer. Single-sided flows show their available side. Drag the divider or focus it and use the arrow keys. Use Changes to inspect measured differences when tracking is enabled. Choose a screen width and navigate between states without closing the viewer.
 
 Choose Annotate and select an element on either visible side. Save as many comments as you need, then choose Done. The feedback panel shows which side each comment belongs to. Return to the canvas to continue from the current state.
+
+Choose Mark reviewed when a state looks right. Next then opens the closest state that still needs a review. It skips reviewed states and wraps to the start of the list. While a flow is running, Next stays hidden so the run keeps its path.
 
 ## Review and protect changes
 
