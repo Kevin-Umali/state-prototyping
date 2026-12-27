@@ -14,6 +14,8 @@ export function notedStates(feedback: Feedback) {
   for (const [id, note] of Object.entries(feedback.notes)) if (note.trim()) result.add(id)
   return result
 }
+export const reviewedStates = (flow: Flow, { reviewed }: Feedback) =>
+  flow.states.map((state) => state.id).filter((id) => reviewed.includes(id))
 export const agentNotes = (flow: Flow, { notes, annotations }: Feedback) =>
   flow.states
     .map((state) => {
