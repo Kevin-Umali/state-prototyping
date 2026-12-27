@@ -33,6 +33,7 @@ export const Canvas = ({
     <div className="graph" ref={pane}>
       <ReactFlow
         className={zoom < 65 ? 'overview' : ''}
+        style={{ '--zoom': zoom / 100 } as React.CSSProperties}
         nodeTypes={TYPES}
         edgeTypes={EDGE_TYPES}
         nodes={nodes}
@@ -53,13 +54,17 @@ export const Canvas = ({
       </ReactFlow>
 
       <div className="tools" role="group" aria-label="Canvas controls">
-        <Tool label="Reset layout" icon={ArrowCounterClockwiseIcon} onClick={reset} />
         <Tool label="Zoom out" icon={MinusIcon} onClick={zoomOut} />
-        <Button aria-label="Focus current state" title="Focus current state" onClick={() => focus(active)}>
+        <Button
+          aria-label="Focus current state"
+          title="Focus current state"
+          onClick={() => focus(active, true)}
+        >
           {zoom}%
         </Button>
         <Tool label="Zoom in" icon={PlusIcon} onClick={zoomIn} />
         <Tool label="Fit to view" icon={ArrowsOutIcon} onClick={fit} />
+        <Tool label="Reset layout" icon={ArrowCounterClockwiseIcon} onClick={reset} />
         <Button className="primary" aria-label="Run flow" onClick={run}>
           <PlayIcon size={15} weight="fill" />
           <span>Run flow</span>

@@ -1,22 +1,20 @@
 dialog.flow-player {
   --player-width: min(1280px, calc(100vw - 64px));
   --player-height: min(960px, calc(100dvh - 64px));
-  --bar-height: 64px;
+  --bar-height: 56px;
   width: var(--player-width);
   height: var(--player-height);
   max-height: none;
   max-width: none;
   padding: 0;
   overflow: hidden;
-  border: none;
-  border-radius: 16px;
-  box-shadow: 0 24px 96px #070c2140;
+  border-radius: 12px;
+  box-shadow: var(--floating);
   background: var(--surface);
   color: var(--ink);
 }
 dialog.flow-player::backdrop {
-  background: #10152670;
-  backdrop-filter: blur(5px);
+  background: #10131a99;
 }
 .run-shell:not([hidden]) {
   height: 100%;
@@ -44,9 +42,6 @@ dialog.flow-player::backdrop {
 .run-restore {
   min-width: 40px;
   min-height: 40px;
-}
-.run-bar button:disabled {
-  opacity: 0.4;
 }
 .run-location {
   justify-self: start;
@@ -80,6 +75,9 @@ dialog.flow-player::backdrop {
 .run-tools {
   justify-self: end;
 }
+.run-tools button {
+  color: var(--secondary);
+}
 .run-tools button:last-child {
   margin-left: 8px;
 }
@@ -100,9 +98,9 @@ dialog.flow-player::backdrop {
   overscroll-behavior: contain;
   background: var(--surface);
   color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  box-shadow: 0 10px 38px #10152624;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: var(--floating);
 }
 #run-history {
   left: calc((100vw - var(--player-width)) / 2 + 8px);
@@ -212,8 +210,7 @@ dialog.flow-player:has([data-full='true']) {
   left: 50%;
   transform: translateX(-50%);
   background: var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow);
+  box-shadow: var(--floating);
   border-radius: 50%;
 }
 button.run-restore:active:not(:focus-visible) {
@@ -285,7 +282,7 @@ button.run-restore:active:not(:focus-visible) {
   gap: 12px;
   padding: 12px;
   background: var(--surface);
-  border: 1px solid var(--line);
+  box-shadow: var(--floating);
   border-radius: 12px;
   overflow-wrap: anywhere;
 }

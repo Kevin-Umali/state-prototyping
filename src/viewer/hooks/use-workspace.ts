@@ -6,7 +6,7 @@ import { useCanvas } from '../graph/use-canvas.js'
 import { useSidebar } from './use-sidebar.js'
 import { useDialog } from './use-dialog.js'
 import { groupStates } from '../lib/group-states.js'
-import { agentNotes, notedStates } from '../lib/feedback.js'
+import { agentNotes, notedStates, reviewedStates } from '../lib/feedback.js'
 export function useWorkspace() {
   const { flow, project, store, actions } = useSession()
   const set = store.setState
@@ -40,7 +40,7 @@ export function useWorkspace() {
   const { active, theme, search, feedback, dialog } = model
   const noted = useMemo(() => notedStates(feedback), [feedback])
   const groups = useMemo(() => groupStates(flow, search), [flow, search])
-  const canvas = useCanvas(active, theme, noted)
+  const canvas = useCanvas(active, theme, noted, feedback.reviewed)
   const sidebar = useSidebar()
   const modal = useDialog(model)
   const state = flow.states.find((item) => item.id === active)!
@@ -81,13 +81,16 @@ export function useWorkspace() {
       groups,
       active,
       search,
-      reviewed: feedback.reviewed,
-      stateCount: flow.states.length,
+      reviewed: reviewedStates(flow, feedback),
+      areaCount: flow.areas.length,
+      states: flow.states.map((item) => item.id),
       noted,
       input,
       filter,
-      inspect,
-      focus: graph.focus,
+      select: (id: string) => {
+        inspect(id)
+        graph.focus(id, true)
+      },
     },
     canvas: {
       ...graph,

@@ -21,6 +21,7 @@ export type TransitionData = {
   offset: number
   sourcePort: TransitionPort
   targetPort: TransitionPort
+  leaving?: boolean
 }
 
 export type TransitionEdge = Edge<TransitionData, 'transition'>
@@ -31,6 +32,18 @@ export interface RoutedTransitions {
 }
 
 const { Left, Right, Top, Bottom } = Position
+const stroke = (color: string) => ({
+  markerEnd: { type: MarkerType.ArrowClosed, color, width: 18, height: 18, markerUnits: 'userSpaceOnUse' },
+  style: { stroke: color, strokeWidth: 1.5 },
+})
+
+// The routes out of the current state show what can happen next.
+export const markLeaving = (edges: readonly TransitionEdge[], active: string): TransitionEdge[] =>
+  edges.map((edge) =>
+    edge.source === active && edge.data
+      ? { ...edge, ...stroke('var(--action)'), data: { ...edge.data, leaving: true } }
+      : edge,
+  )
 
 // Keep return trips in the gap between rows when a branch rejoins its parent.
 export const routeTransitions = (
@@ -84,8 +97,7 @@ export const routeTransitions = (
       label,
       type: 'transition',
       data: { offset, sourcePort, targetPort },
-      markerEnd: { type: MarkerType.ArrowClosed, color: 'var(--connector)' },
-      style: { stroke: 'var(--connector)', strokeWidth: 1.5 },
+      ...stroke('var(--connector)'),
     })
   }
   for (const handles of ports.values()) {

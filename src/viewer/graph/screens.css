@@ -1,41 +1,99 @@
-.screen.real-screen {
-  width: 340px;
-  min-height: 350px;
-  height: auto;
-  display: block;
+/* The screen is the artwork. The card adds a caption and nothing else. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--raised);
 }
-.real-screen .line {
+.screen.active {
+  box-shadow: 0 0 0 calc(2px / var(--zoom, 1)) var(--action);
+}
+@media (hover: hover) and (pointer: fine) {
+  .screen:not(.active):hover {
+    box-shadow:
+      0 0 0 calc(1px / var(--zoom, 1)) var(--line-strong),
+      0 4px 12px -4px var(--lift);
+  }
+}
+.screen-head {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 14px;
+}
+.screen-title {
+  display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px;
+  gap: 0.5em;
+  font-size: 15px;
+  line-height: 1.35;
 }
-.real-screen .line strong {
-  font-size: 16px;
-  line-height: 1.3;
-  white-space: normal;
+.screen-title strong {
+  flex: 1;
+  font-weight: 600;
   overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
-.real-state-meta {
-  padding: 0 8px 10px;
+.screen-title > svg {
   color: var(--secondary);
+}
+.screen .idle {
+  display: none;
+}
+.screen-start {
+  position: absolute;
+  bottom: 100%;
+  left: 2px;
+  padding-bottom: 0.4em;
+  color: var(--secondary);
+  font-size: min(calc(12px / var(--zoom, 1)), 30px);
+  line-height: 1.3;
+}
+.screen-head p {
   font-size: 12px;
+  line-height: 17px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* From a distance the name grows to stay readable and the description steps aside. */
+.overview .screen-title {
+  font-size: min(calc(14px / var(--zoom, 1)), 34px);
+  line-height: 1.15;
+}
+.overview .screen-title strong {
+  -webkit-line-clamp: 2;
+}
+.overview .screen-head p {
+  display: none;
 }
 .live-thumbnail {
-  height: 240px;
-  overflow: hidden;
   position: relative;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  flex: none;
+  height: 260px;
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 12px 12px;
+  background: var(--canvas);
   pointer-events: none;
 }
 .live-thumbnail iframe {
+  position: absolute;
+  inset: 0;
   width: 800px;
   height: 600px;
   border: 0;
-  transform: scale(0.4);
+  transform: scale(calc(346 / 800));
   transform-origin: top left;
-  pointer-events: none;
 }
 .live-thumbnail > span {
   display: grid;
@@ -43,49 +101,40 @@
   place-items: center;
   color: var(--secondary);
 }
-.real-description {
-  padding: 0 8px;
-  margin: 10px 0;
-  font-size: 12px;
-  line-height: 1.5;
+.screen .react-flow__handle {
+  width: 6px;
+  height: 6px;
+  min-width: 0;
+  min-height: 0;
+  background: var(--connector);
+  border: 0;
+}
+.screen .react-flow__handle.target {
+  opacity: 0;
+}
+.react-flow__edge-path {
+  vector-effect: non-scaling-stroke;
+}
+.transition-label {
+  position: absolute;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--canvas);
   color: var(--secondary);
-}
-.overview .screen.real-screen {
-  height: auto;
-  display: block;
-}
-.overview .real-screen .icon {
-  width: 28px;
-  height: 28px;
-}
-.overview .real-screen .icon svg {
-  width: 17px;
-  height: 17px;
-}
-.real-screen .line strong {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.real-description {
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  pointer-events: auto;
 }
-.pins {
-  display: grid;
-  gap: 8px;
-  padding-block: 12px;
-  overflow-wrap: anywhere;
-}
-.pins code {
-  font-size: 11px;
-}
-.pins [aria-pressed='true'] {
+.transition-label.leaving {
   background: var(--selection);
   color: var(--selected);
+  font-weight: 500;
 }
 .violation {
   position: absolute;
@@ -93,8 +142,6 @@
   z-index: 10;
   background: var(--error-bg);
   color: var(--error);
+  border-radius: 8px;
   padding: 12px;
-}
-label .border {
-  margin-block: 8px;
 }

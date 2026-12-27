@@ -5,12 +5,13 @@ import type { TransitionEdge } from './transitions-routing.js'
 
 export type ScreenNodeData = {
   state: State
-  area: string
   base: string
   beforeOnly: boolean
   theme: Theme
+  start: boolean
   active: boolean
   noted: boolean
+  reviewed: boolean
 }
 
 export type ScreenNode = Node<ScreenNodeData, 'screen'>
@@ -19,6 +20,8 @@ export interface ScreenGraph {
   initial: ScreenNode[]
   edges: TransitionEdge[]
 }
+
+export const CARD = { width: 346, height: 344 }
 
 // Breadth-first placement preserves declared transitions, including cycles and islands.
 const layout = (states: ReadonlyMap<string, State>, entry: string): Map<string, XYPosition> => {
@@ -48,7 +51,6 @@ const layout = (states: ReadonlyMap<string, State>, entry: string): Map<string, 
 
 export const createGraph = (flow: Flow): ScreenGraph => {
   const byId = new Map(flow.states.map((state) => [state.id, state]))
-  const areas = new Map(flow.areas.map((area) => [area.id, area.label]))
   const transitions = flow.states.flatMap((state) =>
     (state.transitions || []).flatMap((transition, index) =>
       byId.has(transition.to)
@@ -69,13 +71,15 @@ export const createGraph = (flow: Flow): ScreenGraph => {
     type: 'screen',
     data: {
       state,
-      area: areas.get(state.area) ?? state.area,
       base: flow.base,
       beforeOnly: flow.beforeOnly,
       theme: 'light',
+      start: transitions.length > 0 && state.id === flow.entry,
       active: state.id === flow.entry,
       noted: false,
+      reviewed: false,
     },
+    ...CARD,
     ariaLabel: state.label,
     position: positions.get(state.id) || { x: (index % 3) * 392, y: Math.floor(index / 3) * 440 },
   }))

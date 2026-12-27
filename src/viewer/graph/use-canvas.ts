@@ -1,9 +1,11 @@
 import { useCallback, useMemo, useEffect, useRef } from 'react'
 import { useReactFlow, useNodesState, useViewport } from '@xyflow/react'
-import { createGraph, type ScreenNode } from './screens-graph.js'
+import { createGraph, CARD, type ScreenNode } from './screens-graph.js'
+import { markLeaving } from './transitions-routing.js'
 import { useSession } from '../providers/workspace.js'
 import type { Theme } from '../../types.js'
-export function useCanvas(active: string, theme: Theme, noted: Set<string>) {
+const glide = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 280)
+export function useCanvas(active: string, theme: Theme, noted: Set<string>, reviewed: string[]) {
   const { flow, store, actions } = useSession()
   const graph = useMemo(() => createGraph(flow), [flow])
   const [positions, setNodes, onNodesChange] = useNodesState(graph.initial)
@@ -14,29 +16,48 @@ export function useCanvas(active: string, theme: Theme, noted: Set<string>) {
     () =>
       positions.map((node) => ({
         ...node,
-        data: { ...node.data, active: node.id === active, noted: noted.has(node.id), theme },
+        data: {
+          ...node.data,
+          active: node.id === active,
+          noted: noted.has(node.id),
+          reviewed: reviewed.includes(node.id),
+          theme,
+        },
       })),
-    [positions, active, noted, theme],
+    [positions, active, noted, reviewed, theme],
   )
+  const edges = useMemo(() => markLeaving(graph.edges, active), [graph, active])
   const focus = useCallback(
-    (id: string) => {
+    (id: string, smooth = false) => {
       const node = viewport.getNode(id)
       if (!node || !pane.current) return
-      const scale = Math.min(1.15, (pane.current.clientWidth - 40) / 346)
-      void viewport.setCenter(node.position.x + 173, node.position.y + 184 + 24 / scale, { zoom: scale })
+      const scale = Math.min(1.15, (pane.current.clientWidth - 40) / CARD.width)
+      void viewport.setCenter(
+        node.position.x + CARD.width / 2,
+        node.position.y + CARD.height / 2 + 24 / scale,
+        {
+          zoom: scale,
+          duration: smooth ? glide() : 0,
+        },
+      )
     },
     [viewport],
   )
   const fit = useCallback(() => {
     void viewport.fitView({
-      padding: { left: '24px', right: '24px', top: '74px', bottom: '92px' },
+      padding: { left: '24px', right: '24px', top: '64px', bottom: '92px' },
       maxZoom: 1,
     })
   }, [viewport])
   const layout = useCallback(() => {
-    if ((pane.current?.clientWidth ?? 0) < 600) focus(store.getState().active)
+    if (!pane.current) return
+    const { width, height } = viewport.getNodesBounds(viewport.getNodes())
+    const { clientWidth, clientHeight } = pane.current
+    // Open on the current state when the whole journey would be too small to read.
+    const readable = clientWidth >= 600 && Math.min(clientWidth / width, clientHeight / height) >= 0.3
+    if (!readable) focus(store.getState().active)
     else fit()
-  }, [focus, store, fit])
+  }, [focus, store, fit, viewport])
   useEffect(() => {
     const observer = new ResizeObserver(layout)
     if (pane.current) observer.observe(pane.current)
@@ -49,14 +70,17 @@ export function useCanvas(active: string, theme: Theme, noted: Set<string>) {
     const node = viewport.getNode(active)
     const box = pane.current?.getBoundingClientRect()
     if (!node || !box) return
-    const { x, y } = viewport.flowToScreenPosition({ x: node.position.x + 173, y: node.position.y + 184 })
+    const { x, y } = viewport.flowToScreenPosition({
+      x: node.position.x + CARD.width / 2,
+      y: node.position.y + CARD.height / 2,
+    })
     if (x < box.left || x > box.right || y < box.top || y > box.bottom) focus(active)
   }
 
   return {
     pane,
     nodes,
-    edges: graph.edges,
+    edges,
     run: actions.player.start,
     onNodesChange,
     layout,
