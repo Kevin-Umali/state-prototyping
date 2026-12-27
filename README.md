@@ -4,7 +4,7 @@ Review connected UI states in a local browser. Group journeys by feature, inspec
 
 ## Install the release
 
-Use Node.js 22.13 or later. Download the package from the [GitHub release](https://github.com/Kevin-Umali/state-prototyping/releases/tag/v0.2.1), then run `npm install -g ./kevin-umali-state-prototyping-0.2.1.tgz`. Confirm that `state-prototyping --version` prints `0.2.1`.
+Use Node.js 22.13 or later. Open the [latest release](https://github.com/Kevin-Umali/state-prototyping/releases/latest) and run its install command. Then run `state-prototyping --version` to confirm the version.
 
 ## Run from a checkout
 
@@ -116,6 +116,17 @@ Use Bun for dependency installation and scripts. Keep Node as the CLI runtime. T
 | `bun run test:browser`     | Build and test the UI SDK bridge and accessibility in Chrome               |
 
 Use `bun run test` to run the Node suite. Set `CHROME_CHANNEL` to select another installed Chromium channel. Restart the local viewer after rebuilding. Keep portable templates under `assets/` out of automatic formatting so generated files retain their original layout.
+
+### Release
+
+Merging a PR never publishes anything. To release, run these commands on an up-to-date `main`. Use `minor` or `major` instead of `patch` for a larger change.
+
+```sh
+npm version patch -m "chore: release v%s"
+git push --follow-tags
+```
+
+The first command updates `package.json` and creates the tag. When the tag reaches GitHub, CI runs every check, builds the CLI and attaches the package to a new GitHub release.
 
 ### Where to make a change
 
