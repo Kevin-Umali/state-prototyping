@@ -117,6 +117,12 @@ Use Bun for dependency installation and scripts. Keep Node as the CLI runtime. T
 
 Use `bun run test` to run the Node suite. Set `CHROME_CHANNEL` to select another installed Chromium channel. Restart the local viewer after rebuilding. Keep portable templates under `assets/` out of automatic formatting so generated files retain their original layout.
 
+### Release
+
+Add a line under `## Unreleased` in `CHANGELOG.md` when a change matters to users. Merging a normal PR never publishes anything.
+
+To release, run `bun run release patch`, `minor` or `major` with the GitHub CLI signed in. The command updates the version, the install links and the changelog on a new branch, then opens a release PR. Merge that PR to publish. CI runs every check, tags the commit and attaches the package to the GitHub release.
+
 ### Where to make a change
 
 | Task                                           | Start here                                                                                                                                                 |
