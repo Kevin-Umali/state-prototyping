@@ -2,12 +2,12 @@ import { Textarea } from '@ui-sdk/react/textarea'
 import { Button } from '@ui-sdk/react/button'
 import type { ComponentProps } from 'react'
 import type { Icon } from '@phosphor-icons/react'
-import { FlowArrowIcon, CaretRightIcon, FolderIcon, MoonIcon, SunIcon } from '../icons.js'
+import { FlowArrowIcon, CaretRightIcon, MoonIcon, SunIcon } from '../icons.js'
 import type { Theme } from '../../types.js'
 
 type ToolProps = ComponentProps<typeof Button> & { label: string; icon: Icon }
-export const Tool = ({ label, icon: Symbol, ...props }: ToolProps) => (
-  <Button type="button" title={label} aria-label={label} {...props}>
+export const Tool = ({ label, icon: Symbol, className = '', ...props }: ToolProps) => (
+  <Button type="button" className={'tool ' + className} title={label} aria-label={label} {...props}>
     <Symbol size={18} />
   </Button>
 )
@@ -21,16 +21,15 @@ export const ThemeButton = ({ theme, toggle }: { theme: Theme; toggle: () => voi
 export const Trail = ({ project, folder, title }: { project: string; folder?: string; title?: string }) => (
   <nav className="trail" aria-label="Breadcrumb">
     <a href="/" aria-label="Project library">
-      <FlowArrowIcon size={18} />
+      <span className="logo">
+        <FlowArrowIcon size={18} weight="bold" />
+      </span>
       {project}
     </a>
     {folder && (
       <>
         <CaretRightIcon />
-        <a href={'/?folder=' + encodeURIComponent(folder)}>
-          <FolderIcon size={16} />
-          {folder.replaceAll('-', ' ')}
-        </a>
+        <a href={'/?folder=' + encodeURIComponent(folder)}>{folder.replaceAll('-', ' ')}</a>
       </>
     )}
     {title && (
@@ -40,6 +39,20 @@ export const Trail = ({ project, folder, title }: { project: string; folder?: st
       </>
     )}
   </nav>
+)
+export const Meter = ({ states, reviewed }: { states: string[]; reviewed: string[] }) => (
+  <div
+    className="meter"
+    role="progressbar"
+    aria-label="Review progress"
+    aria-valuemin={0}
+    aria-valuemax={states.length}
+    aria-valuenow={reviewed.length}
+  >
+    {states.map((id) => (
+      <i key={id} data-done={reviewed.includes(id) || undefined} />
+    ))}
+  </div>
 )
 export interface NoteProps {
   label: string
